@@ -4,6 +4,9 @@ let _simScreenIdx = 0;
 let _simHistory   = []; // stack of screen indices (for back navigation)
 let _simCurrentRef = null; // { type: 'screen'|'logic', id } — current position
 let _simScreenFilter = '';
+// Náměty D13–D15: hodnoty zadané v simulaci + vybraný řádek seznamu (kontext pro pravidla přechodů)
+let _simCtx = { inputs: {}, inputsByScreen: {}, row: null };
+function _simResetCtx() { _simCtx = { inputs: {}, inputsByScreen: {}, row: null }; }
 
 // Index obrazovky, kde simulace startuje: označená vstupní (📌), jinak aktuálně editovaná.
 function _simStartScreenIdx() {
@@ -22,6 +25,7 @@ function _simInit() {
   }
   APP._simMode = true;
   _simHistory = [];
+  _simResetCtx();
   _simScreenFilter = '';
   const simSlSearch = document.getElementById('sim-sl-search');
   if (simSlSearch) simSlSearch.value = '';
@@ -32,6 +36,7 @@ function _simInit() {
 
 function _simReset() {
   _simHistory = [];
+  _simResetCtx();
   _simScreenIdx = _simStartScreenIdx();
   _simCurrentRef = { type: 'screen', id: _simScreenIdx };
   _simRender();
@@ -186,11 +191,22 @@ function _simRenderLogicNode(nodeId) {
   const navArea = document.createElement('div');
   navArea.style.cssText = `width:100%;margin-top:8px;`;
 
+  // D13: rozhodovací uzel s pravidly → vyhodnotí se automaticky z hodnot zadaných v simulaci
+  const ruledOut = outEdges.filter(e => e.simRule && e.simRule.op);
+  const autoPick = ruledOut.length ? simPickEdge(outEdges, _simCtx) : null;
   if (outEdges.length === 0) {
     const warn = document.createElement('div');
     warn.style.cssText = `color:#e53e3e;padding:10px;text-align:center;font-size:12px;`;
     warn.textContent = '⚠ Uzel nemá žádné výstupy.';
     navArea.appendChild(warn);
+  } else if (autoPick && autoPick.edge) {
+    const e = autoPick.edge;
+    const msg = document.createElement('div');
+    msg.className = 'sim-rule-eval';
+    msg.innerHTML = `<div>Vyhodnoceno podle zadaných hodnot:</div><b>${_escHtml(e.label || 'výstup')}</b>` +
+      (e.simRule && e.simRule.op ? `<code>${_escHtml(simRuleSummary(e.simRule))}</code>` : '<code>výchozí větev</code>');
+    navArea.appendChild(msg);
+    setTimeout(() => _simNavigateToRef(e.to), 900);
   } else if (outEdges.length === 1) {
     const autoMsg = document.createElement('div');
     autoMsg.style.cssText = `color:#888;font-size:11px;text-align:center;`;
@@ -200,7 +216,7 @@ function _simRenderLogicNode(nodeId) {
     setTimeout(() => _simNavigateToRef(toRef), 300);
   } else {
     outEdges.forEach((e, i) => {
-      const lbl = e.label || ('Výstup ' + (i + 1));
+      const lbl = (e.label || ('Výstup ' + (i + 1))) + (e.condition ? ' — ' + e.condition : '');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.style.cssText = `display:block;width:100%;padding:8px;margin-bottom:6px;border-radius:4px;border:1px solid ${color};background:transparent;color:${color};cursor:pointer;font-size:12px;`;
@@ -215,8 +231,15 @@ function _simRenderLogicNode(nodeId) {
 }
 
 function _simButtonClick(buttonCode) {
+  const screen = APP.screens[_simScreenIdx];
+  _simCaptureInputs(screen);
+  // D14: validace vstupů (jen u „dopředných" tlačítek — ne Zpět/Konec)
+  if (screen && !simIsBackButton(screen, buttonCode)) {
+    const err = simValidateInputs(screen, (_simCtx.inputsByScreen[screen.uid] || {}));
+    if (err) { _simShowPdaDialog(err.message, err.itemCode); return; }
+  }
   const allEdges = _simCollectEdgesForScreen(_simScreenIdx);
-  const edges = allEdges.filter(e => {
+  let edges = allEdges.filter(e => {
     const port  = e.fromPort ?? e.fromButton;
     const hasTo = e.to != null || e.toScreen != null;
     return port === buttonCode && hasTo;
@@ -224,6 +247,17 @@ function _simButtonClick(buttonCode) {
   if (edges.length === 0) {
     showToast(`Tlačítko "${buttonCode}" nemá nastaven přechod`);
     return;
+  }
+  // D13/D15: pravidla přechodů (hodnota pole / vybraný řádek). Bez pravidel = původní chování.
+  if (edges.some(e => e.simRule && e.simRule.op)) {
+    const pick = simPickEdge(edges, _simCtx);
+    if (pick.edge) { _simNavigateToRef(pick.edge.to ?? { type: 'screen', id: pick.edge.toScreen }); return; }
+    if (pick.none) {
+      _simShowPdaDialog('Pro zadané hodnoty nevede žádný přechod.\n\nPodmínky: ' +
+        edges.map(e => simRuleSummary(e.simRule)).filter(Boolean).join(' | '), null, 'Informace');
+      return;
+    }
+    edges = pick.choices;
   }
   if (edges.length === 1) {
     const toRef = edges[0].to ?? { type: 'screen', id: edges[0].toScreen };
@@ -350,12 +384,16 @@ function _simRender() {
   // Back button state
   document.getElementById('sim-back-btn').disabled = (_simHistory.length === 0);
 
-  // Panel komentáře — naplň hodnotou aktuální obrazovky
-  const _ctEl = document.getElementById('sim-comment-text');
-  if (_ctEl) _ctEl.value = screen.comment || '';
+  // Pravý sloupec: poznámka analytika (jen ke čtení) + diskuse k oknu (náměty A1–A6)
   const _cpEl = document.getElementById('sim-comment-panel');
   if (_cpEl) _cpEl.style.display = '';
   _simSyncTtsRow(screen);
+  const _noteRow = document.getElementById('sim-analyst-note-row');
+  const _noteEl  = document.getElementById('sim-analyst-note');
+  const _note = (screen.comment && String(screen.comment).trim()) ? String(screen.comment) : '';
+  if (_noteEl) _noteEl.textContent = _note;
+  if (_noteRow) _noteRow.style.display = _note ? '' : 'none';
+  renderReviewThread(document.getElementById('sim-review-thread'), screen, { theme: 'dark' });
 
   // Renderuj přímo do #pda-screen pomocí renderCanvas (stejný layout jako editor)
   APP._simMode = true;
@@ -446,11 +484,22 @@ function _simRender() {
   } else {
     const okPort = [...edgeButtons].find(b => b && b.toLowerCase() === 'button_ok');
     if (okPort) {
-      document.querySelectorAll('#pda-device .ui-listview-card, #pda-device .ui-lv-tile').forEach(el => {
+      const rowEls = [...document.querySelectorAll('#pda-device .ui-listview-card, #pda-device .ui-lv-tile')];
+      rowEls.forEach((el, rowIdx) => {
         el.classList.add('sim-btn-clickable');
         el.style.cursor = 'pointer';
         el.title = `Potvrdit výběr (${okPort})`;
-        el.onclick = (e) => { e.stopPropagation(); _simButtonClick(okPort); };
+        el.onclick = (e) => {
+          e.stopPropagation();
+          // D15: zapamatuj vybraný řádek (hodnoty z ukázkových dat) → pravidla „řádek.Sloupec"
+          if (lvItem) {
+            const values = {};
+            (lvItem.columns || []).forEach(c => { values[c.code] = _sampleCellValue(lvItem, rowIdx, c.code, ''); });
+            _simCtx.row = { screenUid: screen.uid, itemCode: lvItem.code, index: rowIdx, values };
+          }
+          rowEls.forEach(r => r.classList.toggle('sim-row-picked', r === el));
+          _simButtonClick(okPort);
+        };
       });
     }
   }
@@ -477,8 +526,91 @@ function _simRender() {
     if (code in miEnabledMap && !miEnabledMap[code]) el.style.display = 'none';
   });
 
+  // D13/D14: textová pole jsou v simulaci skutečně editovatelná
+  _simAttachInputs(screen);
+
   // Aktualizuj panel obrazovek
   _simRenderScreenList();
+  renderReviewLegend(document.getElementById('sim-review-legend'));
+}
+
+// ---- D13/D14: vstupy v simulaci ----
+
+function _simInputEl(code) {
+  const scr = document.getElementById('pda-screen');
+  if (!scr) return null;
+  return scr.querySelector(`input.sim-input[data-code="${CSS.escape(code)}"]`);
+}
+
+// Nahradí statickou ukázkovou hodnotu TextBoxu skutečným <input>. Hodnota se pamatuje per okno.
+function _simAttachInputs(screen) {
+  const scr = document.getElementById('pda-screen');
+  if (!scr || !screen) return;
+  const store = _simCtx.inputsByScreen[screen.uid] || (_simCtx.inputsByScreen[screen.uid] = {});
+  (screen.uiItems || []).filter(i => i.type === 'TextBoxItem').forEach(item => {
+    if (item.visible === false || item.visible === '0') return;
+    const host = [...scr.querySelectorAll('[data-code], [data-codes]')].find(el =>
+      el.dataset.code === item.code || (el.dataset.codes || '').split(',').includes(item.code));
+    const valEl = host && host.querySelector('.ui-textbox-value');
+    if (!valEl) return;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'ui-textbox-value sim-input';
+    inp.dataset.code = item.code;
+    inp.value = (item.code in store) ? store[item.code] : (item.sampleValue != null ? String(item.sampleValue) : '');
+    inp.placeholder = item.mask && item.mask.includes('Numeric') ? '0' : 'zadejte / naskenujte…';
+    if (item.readOnly === true || item.readOnly === '1' || item.enabled === false || item.enabled === '0') inp.readOnly = true;
+    if (item.maxLength) inp.maxLength = Number(item.maxLength) || 50;
+    inp.addEventListener('click', e => e.stopPropagation());
+    inp.addEventListener('mousedown', e => e.stopPropagation());
+    inp.addEventListener('input', () => {
+      store[item.code] = inp.value; _simCtx.inputs[item.code] = inp.value;
+      inp.classList.remove('sim-input-err');
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      // Enter = potvrzení (jako skener) → Button_OK, pokud má přechod
+      const ok = (_simCollectEdgesForScreen(_simScreenIdx).find(x => String(x.fromPort || '').toLowerCase() === 'button_ok') || {}).fromPort;
+      if (ok) _simButtonClick(ok);
+    });
+    valEl.replaceWith(inp);
+    store[item.code] = inp.value; _simCtx.inputs[item.code] = inp.value;
+  });
+}
+
+function _simCaptureInputs(screen) {
+  if (!screen) return;
+  const store = _simCtx.inputsByScreen[screen.uid] || (_simCtx.inputsByScreen[screen.uid] = {});
+  document.querySelectorAll('#pda-screen input.sim-input').forEach(inp => {
+    store[inp.dataset.code] = inp.value; _simCtx.inputs[inp.dataset.code] = inp.value;
+  });
+}
+
+// D14: chybová hláška ve stylu Android dialogu přímo na zařízení
+function _simShowPdaDialog(message, itemCode, title) {
+  const scr = document.getElementById('pda-screen');
+  if (!scr) { showToast(message); return; }
+  scr.querySelectorAll('.sim-pda-dialog-overlay').forEach(el => el.remove());
+  const ov = document.createElement('div');
+  ov.className = 'sim-pda-dialog-overlay';
+  const isErr = !title;
+  ov.innerHTML = `<div class="sim-pda-dialog${isErr ? ' err' : ''}">
+      <div class="sim-pda-dialog-title">${isErr ? '⚠ Chyba' : _escHtml(title)}</div>
+      <div class="sim-pda-dialog-msg"></div>
+      <button type="button" class="sim-pda-dialog-ok">OK</button></div>`;
+  ov.querySelector('.sim-pda-dialog-msg').textContent = message;
+  const close = () => {
+    ov.remove();
+    const inp = itemCode && _simInputEl(itemCode);
+    if (inp) { inp.focus(); inp.select(); }
+  };
+  ov.querySelector('.sim-pda-dialog-ok').onclick = (e) => { e.stopPropagation(); close(); };
+  ov.onclick = (e) => e.stopPropagation();
+  scr.appendChild(ov);
+  const inp = itemCode && _simInputEl(itemCode);
+  if (inp) inp.classList.add('sim-input-err');
+  ov.querySelector('.sim-pda-dialog-ok').focus();
 }
 
 function _simRenderScreenList() {
@@ -508,13 +640,7 @@ function _simRenderScreenList() {
       item.title = displayName;
       item.textContent = displayName;
     }
-    if (s.comment) {
-      const cb = document.createElement('span');
-      cb.className = 'sl-comment-badge';
-      cb.textContent = '💬';
-      cb.title = s.comment;
-      item.appendChild(cb);
-    }
+    reviewDecorateListItem(item, s);   // C11 stav změny + A5 počet otevřených připomínek
     if (s.isStartScreen) {
       const pb = document.createElement('span');
       pb.className = 'sl-pin-badge';

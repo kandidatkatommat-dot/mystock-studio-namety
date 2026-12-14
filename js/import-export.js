@@ -11,6 +11,7 @@ function _projectFileName() {
 }
 
 function _buildProject() {
+  reviewEnsureUids(APP.screens);
   const screensWithSQL = APP.screens.map(screen => {
     let sqlSyntax = null;
     try { sqlSyntax = serializeSQL(screen); } catch (e) { /* incomplete screen */ }
@@ -18,11 +19,12 @@ function _buildProject() {
   });
   return {
     version: 1,
-    formatVersion: 2,
+    formatVersion: REVIEW_FORMAT_VERSION,
     exportedFrom: (typeof window !== 'undefined' && window.__SIM_RUNTIME_BUILT_AT__) || null,
     projectName: APP.projectName,
     screens: screensWithSQL,
     diagram: APP.diagram,
+    review: APP.review || { baseline: null },
   };
 }
 
@@ -233,14 +235,21 @@ function importCommentsFromProject() {
       try { project = _parseYaml(ev.target.result); }
       catch (_) { showToast('Soubor není platný projekt'); return; }
       if (!project || !Array.isArray(project.screens)) { showToast('Soubor není platný projekt'); return; }
-      const count = _mergeCommentsInto(APP.screens, project.screens);
-      if (count === 0) { showToast('Žádná obrazovka nespárována (0 komentářů)'); return; }
+      // Náměty A2/A5: diskuse se SLUČUJE (podle uid obrazovky + id komentáře), nic se nepřepisuje.
+      // Starší simulace (bez comments[]) se převezmou jako komentář zákazníka.
+      const res = reviewMergeComments(APP.screens, project.screens, _matchScreenForComment);
+      if (res.added === 0 && res.updated === 0) {
+        showToast(res.unmatched ? `Nic nového (${res.unmatched} obrazovek nespárováno)` : 'Žádné nové připomínky');
+        return;
+      }
       _projectDirty = true;
       if (typeof _scheduleAutosave === 'function') _scheduleAutosave();
       renderCanvas(APP.model);
       renderScreenList();
-      const suffix = count === 1 ? '' : (count < 5 ? 'e' : 'ů');
-      showToast('Naimportováno ' + count + ' komentář' + suffix);
+      if (_editorMode === 'editor' && !APP.selectedCode) showPropertyEmpty();
+      if (_editorMode === 'diagram') renderDiagram();
+      showToast(`Připomínky: ${res.added} nových, ${res.updated} změn stavu, ${res.screens} oken` +
+        (res.unmatched ? `, ${res.unmatched} nespárováno` : ''));
     };
     reader.readAsText(file, 'utf-8');
   };
@@ -473,6 +482,7 @@ function _saveProjectDownload(json) {
 
 function saveProject() {
   _saveProjectDownload(_projectToYaml(_buildProject()));
+  if (window.SIM_ONLY) window._rvSimDirty = false;
 }
 
 async function saveProjectToFile() {
@@ -530,6 +540,10 @@ function _applyProjectData(project) {
   APP._listDetailMode = null;
   APP._listDetailRecordIdx = 0;
   APP.screens = project.screens;
+  // Náměty KV-R16733: stabilní uid obrazovek + diskuse + přijatá verze (formatVersion 3).
+  // Starší projekty (formatVersion ≤ 2) se doplní bez ztráty — screen.comment zůstává poznámkou analytika.
+  reviewEnsureUids(APP.screens);
+  APP.review = (project.review && typeof project.review === 'object') ? project.review : { baseline: null };
   APP.diagram = project.diagram || { positions: {}, edges: [] };
   // Migrate edges to new unified format
   if (Array.isArray(APP.diagram.edges)) {
@@ -683,7 +697,7 @@ function confirmImport() {
   if (!xml) { showToast('Vlož XML nebo vyber soubor'); return; }
   try {
     pushUndo();
-    APP.model = parseXML(xml);
+    APP.model = reviewMarkOrigin(reviewCarryProjectFields(APP.model, parseXML(xml)), 'import');
     APP.selectedCode = null;
     closeModal('import-modal');
     document.getElementById('tb-proccode').value = APP.model.procCode || '';
@@ -745,7 +759,7 @@ function confirmImportSQL() {
   try {
     pushUndo();
     const { model, banners } = parseSQL(sql);
-    APP.model = model;
+    APP.model = reviewMarkOrigin(reviewCarryProjectFields(APP.model, model), 'import');
     APP.selectedCode = null;
     closeModal('import-sql-modal');
     document.getElementById('tb-proccode').value = APP.model.procCode || '';
@@ -1376,7 +1390,7 @@ async function _doImportMermaid() {
         model.screenName = pNode.id;
         model.diagColor  = nodeColor;
         nodeScreenIdx[pNode.id] = APP.screens.length;
-        APP.screens.push(model);
+        APP.screens.push(reviewMarkOrigin(model, 'import'));
         APP.undoStacks.push([]);
         APP.redoStacks.push([]);
         screenCount++;
@@ -1539,7 +1553,7 @@ async function _doImportTaSqlLog(file, opts) {
     model.diagColor  = '#4299e1'; // modrá — odliš od ručně vytvořených obrazovek
 
     nodeScreenIdx[spec.nodeId] = APP.screens.length;
-    APP.screens.push(model);
+    APP.screens.push(reviewMarkOrigin(model, 'import'));
     APP.undoStacks.push([]);
     APP.redoStacks.push([]);
     screenCount++;
@@ -1662,7 +1676,7 @@ async function _doImportHtmlLog(file, opts) {
     model.diagColor  = spec.xml ? '#4299e1' : '#fbbf24';
 
     nodeScreenIdx[spec.nodeId] = APP.screens.length;
-    APP.screens.push(model);
+    APP.screens.push(reviewMarkOrigin(model, 'import'));
     APP.undoStacks.push([]);
     APP.redoStacks.push([]);
     screenCount++;
@@ -1710,7 +1724,7 @@ async function importMultiXML() {
       const model = parseXML(text);
       if (!model.screenName) model.screenName = file.name.replace(/\.xml$/i, '');
       const newIdx = APP.screens.length;
-      APP.screens.push(model);
+      APP.screens.push(reviewMarkOrigin(model, 'import'));
       APP.undoStacks.push([]);
       APP.redoStacks.push([]);
       const maxX = Object.keys(APP.diagram.positions).length
@@ -1741,7 +1755,7 @@ async function importMultiSQL() {
       const { model } = parseSQL(text);
       if (!model.screenName) model.screenName = file.name.replace(/\.sql$/i, '');
       const newIdx = APP.screens.length;
-      APP.screens.push(model);
+      APP.screens.push(reviewMarkOrigin(model, 'import'));
       APP.undoStacks.push([]);
       APP.redoStacks.push([]);
       const maxX = Object.keys(APP.diagram.positions).length
@@ -1780,7 +1794,7 @@ async function importYAML() {
           : parseSQL(syntaxe).model;
         model.screenName = file.name.replace(/\.ya?ml$/i, '');
         const newIdx = APP.screens.length;
-        APP.screens.push(model);
+        APP.screens.push(reviewMarkOrigin(model, 'import'));
         APP.undoStacks.push([]);
         APP.redoStacks.push([]);
         const maxX = Object.keys(APP.diagram.positions).length
@@ -1852,9 +1866,9 @@ function showPropertyEmpty() {
   commentDiv.dataset.commentSection = 'true';
   commentDiv.style.cssText = 'padding:10px 12px 0;';
   commentDiv.innerHTML = `
-    <label>Komentář k obrazovce</label>
+    <label>Poznámka analytika k oknu</label>
     <textarea id="prop-screen-comment" rows="3"
-      placeholder="Poznámka k obrazovce (uloží se jen v projektu)..."></textarea>
+      placeholder="Popis okna pro zákazníka a programátora (v simulaci jen ke čtení, jde do PDF)..."></textarea>
   `;
   propEmpty.appendChild(commentDiv);
 
@@ -1888,6 +1902,14 @@ function showPropertyEmpty() {
     // Na rozdíl od komentáře jde o obsah návrhu — patří do Ctrl+Z, ne jen do autosave.
     _scheduleSnapshot();
   });
+
+  // --- Sekce: Diskuse k oknu (náměty A1–A6) ---
+  propEmpty.querySelectorAll('[data-review-section]').forEach(el => el.remove());
+  const rvDiv = document.createElement('div');
+  rvDiv.dataset.reviewSection = 'true';
+  rvDiv.style.cssText = 'padding:10px 12px 0;';
+  propEmpty.appendChild(rvDiv);
+  renderReviewThread(rvDiv, APP.model, { theme: 'light' });
 
   // --- Sekce: Komentáře k prvkům ---
   _renderElementCommentsList(propEmpty);
@@ -1982,8 +2004,12 @@ function deleteSelectedItem() {
 }
 
 window.addEventListener('beforeunload', e => {
-  // Exportovaná read-only simulace (SIM_ONLY) nemá co ukládat — žádné varování při zavření.
-  if (window.SIM_ONLY) return;
+  // Exportovaná simulace (SIM_ONLY): varuj jen pokud zákazník napsal připomínky a ještě je neodeslal
+  // (připomínky jsou navíc průběžně v localStorage, viz review-ui.js — po znovuotevření se obnoví).
+  if (window.SIM_ONLY) {
+    if (window._rvSimDirty) { e.preventDefault(); e.returnValue = ''; }
+    return;
+  }
   if (_autosaveDirty || _projectDirty) {
     e.preventDefault();
     e.returnValue = '';

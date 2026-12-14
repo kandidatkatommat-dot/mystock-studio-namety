@@ -448,7 +448,12 @@ function applyTemplate(template) {
     APP.currentScreenIdx = newIdx;
   }
   pushUndo();  // umožní Undo po načtení šablony
-  APP.model = JSON.parse(JSON.stringify(template.model));
+  const _prevModel = APP.model;
+  const _tplModel = JSON.parse(JSON.stringify(template.model));
+  delete _tplModel.uid; delete _tplModel.comments;   // uživatelská šablona nesmí přenést identitu/diskusi
+  APP.model = reviewCarryProjectFields(isNewScreen ? null : _prevModel, _tplModel);
+  APP.model.origin = 'template';
+  reviewEnsureUids(APP.screens);
   document.getElementById('tb-proccode').value   = APP.model.procCode   || '';
   document.getElementById('tb-screenname').value = APP.model.screenName || '';
   document.getElementById('tb-screentype').value  = APP.model.screenType || '';

@@ -206,7 +206,9 @@ function buildTransitionsTable(project) {
       portCode: rawPort || '(auto)', // pro stable sort + diagnostiku
       to: toLabel,
       toIsLogic,
-      condition: (e.condition || '').trim(),
+      condition: [(e.condition || '').trim(),
+                  (e.simRule && e.simRule.op && typeof simRuleSummary === 'function') ? '[simulace] ' + simRuleSummary(e.simRule) : '']
+                 .filter(Boolean).join(' | '),
       viaAlias,
     });
   });
@@ -1000,6 +1002,12 @@ function _renderScreenRightColumn(doc, screen, config) {
     if (hint) uiLines.push({ text: hint, indent: true });
     if (item.comment) uiLines.push({ text: item.comment, indent: true });
     else if (pairedComment) uiLines.push({ text: pairedComment, indent: true });
+    // D14: validace vstupu pro simulaci = zároveň zadání pro programátora
+    if (Array.isArray(item.simValidation)) item.simValidation.forEach(r => {
+      if (!r || !r.op) return;
+      const opL = (SIM_RULE_OPS.find(o => o.op === r.op) || {}).label || r.op;
+      uiLines.push({ text: `Validace: platné, když ${opL}${r.value ? ' ' + r.value : ''}` + (r.message ? ` -> chyba "${r.message}"` : ''), indent: true });
+    });
 
     if ((item.type === 'ListViewItem' || item.type === 'MultiLineListItem') && Array.isArray(item.columns) && item.columns.length > 0) {
       const regCols = item.columns.filter(c => c.type !== 'DynamicColumnsItem');
@@ -1037,6 +1045,23 @@ function _renderScreenRightColumn(doc, screen, config) {
   });
   if (menuLines.length === 0) menuLines.push({ text: '—', indent: false });
   writeBlock(menuTitle, menuLines);
+
+  // Náměty C11 + A1–A6: stav vůči přijaté verzi a diskuse k oknu
+  const st = reviewScreenStatus(screen, APP.review);
+  if (st === 'new' || st === 'changed') {
+    writeBlock('Stav:', [{ text: st === 'new' ? 'NOVÉ okno' : 'ZMĚNĚNO oproti přijaté verzi', indent: false }]);
+  }
+  const threads = reviewThreads(screen);
+  if (threads.length) {
+    const fmt = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    const who = c => `${(REVIEW_ROLES[c.role] || REVIEW_ROLES.analyst).label}${c.author ? ' ' + c.author : ''}, ${fmt(c.createdAt)}`;
+    const lines = [];
+    threads.forEach(t => {
+      lines.push({ text: `[${t.root.status === 'resolved' ? 'vyřešeno' : 'otevřené'}] ${who(t.root)}: ${t.root.text}`, indent: false });
+      t.replies.forEach(r => lines.push({ text: `${who(r)}: ${r.text}`, indent: true }));
+    });
+    writeBlock('Připomínky:', lines);
+  }
 }
 
 /**

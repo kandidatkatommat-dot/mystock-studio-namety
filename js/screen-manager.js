@@ -57,6 +57,7 @@ function renderScreenList() {
       item.title = displayName;
       item.textContent = displayName;
     }
+    reviewDecorateListItem(item, s);   // C11 stav změny + A5 počet otevřených připomínek
 
     item.onclick = (e) => {
       if (e.target.classList.contains('sl-menu') || e.target.classList.contains('sl-pin')) return;
@@ -170,9 +171,13 @@ function duplicateScreen(idx) {
   const baseName = src.screenName || src.procCode || `Obrazovka ${idx + 1}`;
   clone.screenName = baseName + ' (kopie)';
   clone.procCode = null; // nový ProcCode si musí uživatel nastavit
+  delete clone.uid;      // nová identita (reviewEnsureUids níže)
+  clone.comments = [];   // diskuse patří zdrojovému oknu
+  clone.origin = 'manual';
 
   // Připojit k projektu
   APP.screens.push(clone);
+  reviewEnsureUids(APP.screens);
   APP.undoStacks.push([]);
   APP.redoStacks.push([]);
   if (Array.isArray(APP.editorSeqStacks))     APP.editorSeqStacks.push([]);

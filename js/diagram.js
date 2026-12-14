@@ -1384,6 +1384,7 @@ function _applyDiagramCommentsPinned() {
 function renderDiagram() {
   if (document.getElementById('diagram-area').style.display === 'none') return;
   _renderDiagramCards();
+  if (typeof renderReviewLegend === 'function') renderReviewLegend(document.getElementById('diag-review-legend'));
   _renderLogicNodes();
   _renderDiagramEdges();
   _renderDiagramScreenList();
@@ -2559,8 +2560,9 @@ function _renderDiagramEdges() {
       return (found && found.text && found.text.trim()) ? found.text.trim() : portCode;
     })();
     const autoLabel = (edge.label != null) ? edge.label : _btnText;
-    const hasCondition = edge.condition && edge.condition.trim().length > 0;
-    const condText = hasCondition ? edge.condition.trim() : null;
+    const _ruleTxt = (edge.simRule && edge.simRule.op && typeof simRuleSummary === 'function') ? '🧪 ' + simRuleSummary(edge.simRule) : null;
+    const hasCondition = (edge.condition && edge.condition.trim().length > 0) || !!_ruleTxt;
+    const condText = hasCondition ? [edge.condition && edge.condition.trim(), _ruleTxt].filter(Boolean).join(' · ') : null;
 
     // Waypointy: canvas-space trasa (pro hit-test) + svg-space (pro render)
     const _wpList = Array.isArray(edge.waypoints) ? edge.waypoints : [];
@@ -2866,6 +2868,7 @@ function _openEdgeEditModal(edgeIdx) {
   }
   document.getElementById('dee-label').value     = edge.label     ?? '';
   document.getElementById('dee-condition').value = edge.condition ?? '';
+  _deeRuleFill(edge);
   // Typ zdroje/cíle (sdíleno preselectem barvy i řádky portů níže).
   const fromType = (edge.from && edge.from.type) || (edge.fromScreen != null ? 'screen' : null);
   const toType   = (edge.to   && edge.to.type)   || (edge.toScreen   != null ? 'screen' : null);
@@ -2990,6 +2993,77 @@ function _openEdgeEditModal(edgeIdx) {
   });
 }
 
+// ---- Náměty D13/D15: podmínka pro simulaci v editaci šipky ----
+// Zdroj podmínky: pole (TextBox) nebo sloupec vybraného řádku (ListView). Okno zdroje hrany je v nabídce
+// první; u šipek z logického uzlu jsou na výběr pole ze všech oken (rozhodovací uzel vyhodnotí hodnoty
+// zadané dříve v průchodu simulací).
+function _deeRuleSourceScreens(edge) {
+  const fromType = edge.from?.type ?? 'screen';
+  let first = null;
+  if (fromType === 'screen') first = edge.from.id;
+  else if (fromType === 'alias') { const a = (APP.diagram.aliasNodes || []).find(x => x.id === edge.from.id); if (a) first = a.screenIdx; }
+  const order = APP.screens.map((_, i) => i).filter(i => i !== first);
+  return (first != null && APP.screens[first]) ? [first, ...order] : order;
+}
+function _deeRuleFill(edge) {
+  const srcSel = document.getElementById('dee-rule-src');
+  const opSel  = document.getElementById('dee-rule-op');
+  if (!srcSel || !opSel) return;
+  reviewEnsureUids(APP.screens);
+  let opts = '<option value="">— bez podmínky (výchozí cesta) —</option>';
+  _deeRuleSourceScreens(edge).forEach(i => {
+    const s = APP.screens[i];
+    const items = (s.uiItems || []).filter(it => it.type === 'TextBoxItem' || it.type === 'ListViewItem');
+    if (!items.length) return;
+    opts += `<optgroup label="${_escHtml(_screenDisplayName(i))}">`;
+    items.forEach(it => {
+      if (it.type === 'TextBoxItem') {
+        opts += `<option value="${_escHtml(['input', s.uid, it.code].join('|'))}">Pole ${_escHtml(it.code)}${it.text ? ' – ' + _escHtml(String(it.text).slice(0, 30)) : ''}</option>`;
+      } else {
+        (it.columns || []).filter(c => c.type !== 'DynamicColumnsItem').forEach(c => {
+          opts += `<option value="${_escHtml(['row', s.uid, it.code, c.code].join('|'))}">Vybraný řádek ${_escHtml(it.code)}.${_escHtml(c.code)}${c.text ? ' – ' + _escHtml(c.text) : ''}</option>`;
+        });
+      }
+    });
+    opts += '</optgroup>';
+  });
+  srcSel.innerHTML = opts;
+  opSel.innerHTML = SIM_RULE_OPS.map(o => `<option value="${o.op}">${_escHtml(o.label)}</option>`).join('');
+  const r = edge.simRule;
+  if (r && r.op) {
+    const key = r.kind === 'row' ? ['row', r.screenUid || '', r.itemCode, r.column].join('|') : ['input', r.screenUid || '', r.itemCode].join('|');
+    // Starší pravidlo bez screenUid → najdi podle kódu
+    const match = [...srcSel.options].find(o => o.value === key) ||
+                  [...srcSel.options].find(o => o.value && o.value.split('|')[0] === r.kind && o.value.split('|')[2] === r.itemCode && (r.kind !== 'row' || o.value.split('|')[3] === r.column));
+    srcSel.value = match ? match.value : '';
+    opSel.value = r.op;
+    document.getElementById('dee-rule-val').value = r.value ?? '';
+  } else {
+    srcSel.value = '';
+    opSel.value = 'eq';
+    document.getElementById('dee-rule-val').value = '';
+  }
+  _deeRuleSync();
+}
+function _deeRuleSync() {
+  const src = document.getElementById('dee-rule-src').value;
+  const op  = document.getElementById('dee-rule-op').value;
+  document.getElementById('dee-rule-opwrap').style.display = src ? 'flex' : 'none';
+  const needs = (SIM_RULE_OPS.find(o => o.op === op) || {}).needsValue;
+  document.getElementById('dee-rule-val').style.display = needs ? '' : 'none';
+}
+function _deeRuleSave(edge) {
+  const src = document.getElementById('dee-rule-src').value;
+  if (!src) { delete edge.simRule; return; }
+  const [kind, screenUid, itemCode, column] = src.split('|');
+  const op = document.getElementById('dee-rule-op').value;
+  const needs = (SIM_RULE_OPS.find(o => o.op === op) || {}).needsValue;
+  const value = needs ? (document.getElementById('dee-rule-val').value || '') : null;
+  edge.simRule = kind === 'row'
+    ? { kind: 'row', screenUid: screenUid || null, itemCode, column, op, value }
+    : { kind: 'input', screenUid: screenUid || null, itemCode, op, value };
+}
+
 // Vlastní barva šipky (color picker) — chová se jako další swatch: nastaví dataset.color
 // (čte ho _saveEdgeEdit) a označí se jako jediný aktivní.
 function _deeSetCustomColor(color) {
@@ -3010,6 +3084,7 @@ function _saveEdgeEdit() {
   const conditionVal = document.getElementById('dee-condition').value.trim();
   edge.label     = labelVal     || null;
   edge.condition = conditionVal || null;
+  _deeRuleSave(edge);
   // Persist barvy: ref-tlačítko (živá vazba na uzel) → edge.colorRef; jinak edge.color (hex/null).
   const activeSwatch = document.querySelector('#dee-color-swatches .dee-swatch.active');
   if (activeSwatch && activeSwatch.dataset.ref) {
@@ -3900,6 +3975,25 @@ function _setDiagCardLabel(labelEl, idx) {
   } else {
     labelEl.textContent = _screenDisplayName(idx);
   }
+  // Náměty C11 + A5: stav změny a počet otevřených připomínek pod názvem karty
+  if (s && typeof reviewStatusBadgeEl === 'function') {
+    const row = document.createElement('div');
+    row.className = 'rv-diag-row';
+    const b = reviewStatusBadgeEl(s);
+    if (b) row.appendChild(b);
+    const open = reviewOpenCount(s);
+    if (open > 0) {
+      const cb = document.createElement('span');
+      cb.className = 'rv-count-badge';
+      cb.textContent = '💬' + open;
+      row.appendChild(cb);
+    }
+    if (row.childNodes.length) labelEl.appendChild(row);
+    const wrap = labelEl.closest ? labelEl.closest('.diag-card-wrap') : null;
+    const st = _rvHighlightChanges ? reviewScreenStatus(s, APP.review) : null;
+    const applyWrap = w => { w.classList.toggle('rv-chg-new', st === 'new'); w.classList.toggle('rv-chg-changed', st === 'changed'); };
+    if (wrap) applyWrap(wrap); else setTimeout(() => { const w = labelEl.closest && labelEl.closest('.diag-card-wrap'); if (w) applyWrap(w); }, 0);
+  }
 }
 
 function _refreshDiagramThumbnail(idx) {
@@ -4104,6 +4198,10 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     saveProjectToFile();
   }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'o' || e.key === 'O') && !window.SIM_ONLY) {   // B8: Otevřít projekt
+    e.preventDefault();
+    loadProject();
+  }
 });
 
 // ESC zavře nejvrchnější otevřený modál (capture fáze → priorita před ostatními keydown handlery).
@@ -4203,7 +4301,7 @@ function onXmlInput() {
     try {
       const parsed = parseXML(text);
       pushUndo();
-      APP.model = parsed;
+      APP.model = reviewCarryProjectFields(APP.model, parsed);
       renderCanvas(APP.model);
       setXmlStatus(true, '');
     } catch (e) {
@@ -4220,7 +4318,7 @@ function onSqlInput() {
     try {
       const { model, banners } = parseSQL(text);
       pushUndo();
-      APP.model = model;
+      APP.model = reviewCarryProjectFields(APP.model, model);
       document.getElementById('tb-proccode').value = APP.model.procCode || '';
         document.getElementById('tb-screenname').value = APP.model.screenName || '';
       initScreenTypeBar();
@@ -4280,6 +4378,7 @@ function _structJson() {
     undoStacks: APP.undoStacks,
     redoStacks: APP.redoStacks,
     diagram: APP.diagram,
+    review: APP.review || null,
     currentScreenIdx: APP.currentScreenIdx,
     diagSelectedIdx: _diagSelectedIdx,
     diagExpanded: [..._diagExpandedScreens],
@@ -4318,7 +4417,11 @@ function _reseedStructBaseline() {
 function _restoreStructSnapshot(json) {
   _restoring = true;
   const data = JSON.parse(json);
+  // Diskuse není součástí undo: obrazovkám, které existují i teď, ponecháme aktuální komentáře.
+  const _curComments = new Map((APP.screens || []).filter(s => s && s.uid).map(s => [s.uid, s.comments]));
+  (data.screens || []).forEach(s => { if (s && s.uid && _curComments.has(s.uid)) s.comments = _curComments.get(s.uid); });
   APP.screens = data.screens;
+  if (data.review !== undefined) APP.review = data.review || { baseline: null };
   APP.undoStacks = data.undoStacks;
   APP.redoStacks = data.redoStacks;
   APP.diagram = data.diagram;
@@ -4535,7 +4638,7 @@ function _scheduleAutosave() {
 function _doAutosave() {
   _autosaveDirty = false;
   const indicator = document.getElementById('autosave-indicator');
-  const project = JSON.stringify({ version: 1, projectName: APP.projectName, screens: APP.screens, diagram: APP.diagram });
+  const project = JSON.stringify({ version: 1, projectName: APP.projectName, screens: APP.screens, diagram: APP.diagram, review: APP.review || null });
   try {
     localStorage.setItem('sde-autosave', project);
     if (indicator) {
@@ -4553,7 +4656,10 @@ function _doAutosave() {
 
 function _restoreSnapshot(json) {
   _restoring = true;
+  const _curModel = APP.model;
   APP.model = JSON.parse(json);
+  // Diskuse není součástí undo (jinak by Ctrl+Z smazal komentář přidaný po editaci).
+  if (_curModel && Array.isArray(_curModel.comments)) APP.model.comments = _curModel.comments;
   APP.selectedCode = null;
   APP.selectedMenuCode = null;
   document.getElementById('tb-proccode').value = APP.model.procCode || '';

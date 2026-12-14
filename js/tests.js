@@ -2577,7 +2577,7 @@ A --> B`;
   (function testBuildProjectStamp() {
     const p = _buildProject();
     assert(p.version === 1,            '_buildProject: version stále 1 (kompat loaderu)');
-    assert(p.formatVersion === 2,      '_buildProject: formatVersion=2');
+    assert(p.formatVersion === 3,      '_buildProject: formatVersion=3 (náměty KV-R16733: uid, diskuse, baseline)');
     assert('exportedFrom' in p,        '_buildProject: má exportedFrom');
   })();
 
@@ -4258,6 +4258,125 @@ A --> B`;
     const sql = condRowsToSQL([{ type: 'field', field: 'E1', op: 'gte', value: '2' }], 'and');
     assert(sql.indexOf("'gte'") !== -1, 'cond/ui: do SQL jde klíč operátoru');
     assert(sql.indexOf('větší') === -1, 'cond/ui: do SQL nejde popisek');
+  })();
+
+  // ===== Náměty KV-R16733 (review.js) =====
+  (function testReviewUids() {
+    const a = { uiItems: [], menu: { menuItems: [] } }, b = { uiItems: [], menu: { menuItems: [] } };
+    const list = [a, b];
+    reviewEnsureUids(list);
+    assert(a.uid && b.uid && a.uid !== b.uid, 'review/uid: obrazovky dostanou různé uid');
+    assert(Array.isArray(a.comments), 'review/uid: doplní se prázdná diskuse');
+    const clone = JSON.parse(JSON.stringify(a)); list.push(clone);
+    const firstUid = a.uid;
+    reviewEnsureUids(list);
+    assert(a.uid === firstUid && clone.uid !== firstUid, 'review/uid: duplikát dostane nové uid, originál si ho nechá');
+    const carried = reviewCarryProjectFields({ uid: 'x', comments: [1], origin: 'import', screenName: 'N' }, { uiItems: [] });
+    assert(carried.uid === 'x' && carried.comments.length === 1 && carried.origin === 'import', 'review/carry: uid, diskuse a původ přežijí náhradu modelu');
+    assert(carried.screenName === undefined, 'review/carry: přenáší jen review pole');
+  })();
+
+  (function testReviewComments() {
+    const s = { uid: 's1', comments: [] };
+    const c1 = reviewAddComment(s, { author: 'Marek', role: 'analyst', text: 'Doplnit EAN' }, '2026-12-01T10:00:00Z');
+    const c2 = reviewAddComment(s, { author: 'Zákazník', role: 'customer', text: 'Chybí šarže' }, '2026-12-01T09:00:00Z');
+    reviewAddComment(s, { author: 'Marek', role: 'analyst', text: 'Doplním', replyTo: c2.id }, '2026-12-01T11:00:00Z');
+    assert(reviewAddComment(s, { role: 'analyst', text: '   ' }) === null, 'review/comments: prázdný text se neuloží');
+    const th = reviewThreads(s);
+    assert(th.length === 2 && th[0].root.id === c2.id, 'review/comments: vlákna řazená podle času');
+    assert(th[0].replies.length === 1, 'review/comments: odpověď patří pod kořen');
+    assert(reviewOpenCount(s) === 2, 'review/comments: 2 otevřená vlákna');
+    reviewSetStatus(c1, 'resolved', 'Petr', '2026-12-02T08:00:00Z');
+    assert(c1.status === 'resolved' && c1.resolvedBy === 'Petr' && c1.resolvedAt === '2026-12-02T08:00:00Z', 'review/comments: vyřešení nese kdo a kdy');
+    assert(reviewOpenCount(s) === 1, 'review/comments: vyřešené se nepočítá');
+    assert(c2.role === 'customer' && c1.role === 'analyst', 'review/comments: role analytik / zákazník');
+  })();
+
+  (function testReviewMerge() {
+    const mine = [{ uid: 'u1', procCode: 'P1', screenName: 'A', comments: [
+      { id: 'c1', role: 'analyst', text: 'naše', createdAt: '1', updatedAt: '1', status: 'open' } ] },
+      { uid: 'u2', procCode: 'P2', screenName: 'B', comment: 'popis', comments: [] }];
+    const back = [{ uid: 'u1', comments: [
+      { id: 'c1', role: 'analyst', text: 'PŘEPSÁNO', createdAt: '1', updatedAt: '2', status: 'resolved', resolvedBy: 'Z', resolvedAt: '2' },
+      { id: 'c9', role: 'customer', text: 'od zákazníka', createdAt: '3', updatedAt: '3', status: 'open' } ] },
+      { procCode: 'P2', screenName: 'B', comment: 'starý text ze simulace' },   // starší simulace, bez uid
+      { uid: 'neznamy', comments: [{ id: 'x', text: 't', createdAt: '1', updatedAt: '1' }] }];
+    const res = reviewMergeComments(mine, back, _matchScreenForComment);
+    assert(res.added === 2, 'review/merge: přidán nový komentář zákazníka + převzatý text staré simulace');
+    assert(res.updated === 1, 'review/merge: změna stavu se převezme');
+    assert(res.unmatched === 1, 'review/merge: nespárovaná obrazovka se jen započítá');
+    assert(mine[0].comments.find(c => c.id === 'c1').text === 'naše', 'review/merge: text cizí stranou nepřepsán');
+    assert(mine[0].comments.find(c => c.id === 'c1').status === 'resolved', 'review/merge: stav převzat (novější)');
+    assert(mine[1].comment === 'popis', 'review/merge: poznámka analytika zůstala');
+    assert(mine[1].comments[0].role === 'customer' && mine[1].comments[0].legacy, 'review/merge: starý komentář = zákazník (legacy)');
+    const again = reviewMergeComments(mine, back, _matchScreenForComment);
+    assert(again.added === 0 && again.updated === 0, 'review/merge: opakovaný import nic nezdvojí');
+  })();
+
+  (function testReviewBaseline() {
+    const mk = (uid, txt) => ({ uid, procCode: 'P', screenType: '10', uiItems: [Object.assign(createUIItem('LabelItem'), { code: 'Text_title', text: txt })],
+      menu: { showSWKeyboard: false, rightMenuButtonCode: 'Button_Esc', menuItems: [] } });
+    const s1 = mk('a', 'Jedna'), s2 = mk('b', 'Dva');
+    assert(reviewScreenStatus(s1, { baseline: null }) === null, 'review/status: bez baseline a bez původu = neurčeno');
+    s1.origin = 'import'; s2.origin = 'manual';
+    assert(reviewScreenStatus(s1, {}) === 'same' && reviewScreenStatus(s2, {}) === 'new', 'review/status: bez baseline podle původu');
+    const rv = { baseline: reviewMakeBaseline([s1, s2], 'V1') };
+    assert(reviewScreenStatus(s1, rv) === 'same' && reviewScreenStatus(s2, rv) === 'same', 'review/status: po přijetí vše beze změny');
+    s2.uiItems[0].text = 'Dva!';
+    assert(reviewScreenStatus(s2, rv) === 'changed', 'review/status: změna textu = změněno');
+    s1.comments = [{ id: 'c', text: 'x' }]; s1.isStartScreen = true;
+    assert(reviewScreenStatus(s1, rv) === 'same', 'review/status: komentář ani 📌 nejsou změna návrhu');
+    assert(reviewScreenStatus(mk('c', 'Tři'), rv) === 'new', 'review/status: obrazovka mimo baseline = nová');
+    const cnt = reviewStatusCounts([s1, s2, mk('c', 'x')], rv);
+    assert(cnt.same === 1 && cnt.changed === 1 && cnt.new === 1, 'review/status: počty');
+  })();
+
+  (function testSimRules() {
+    assert(simEanValid('4006381333931') && simEanValid('96385074'), 'sim/ean: platné EAN-13 a EAN-8');
+    assert(!simEanValid('4006381333932') && !simEanValid('12345') && !simEanValid('abc'), 'sim/ean: chybná kontrolní číslice / délka');
+    assert(simEvalOp('eq', ' ABC ', 'abc') && !simEvalOp('eq', 'abc', 'abd'), 'sim/op: eq bez ohledu na velikost a mezery');
+    assert(simEvalOp('neq', 'a', 'b') && simEvalOp('contains', 'PAL-123', 'pal') && simEvalOp('starts', 'PAL-1', 'pal'), 'sim/op: neq/contains/starts');
+    assert(simEvalOp('regex', 'P123', '^P\\d+$') && !simEvalOp('regex', 'x', '['), 'sim/op: regex, neplatný regex = nesplněno');
+    assert(simEvalOp('numeric', '12,5') && !simEvalOp('numeric', '') && !simEvalOp('numeric', 'x1'), 'sim/op: numeric');
+    assert(simEvalOp('empty', '  ') && simEvalOp('notEmpty', 'x'), 'sim/op: empty/notEmpty');
+    const ctx = { inputs: { Edit_1: '4006381333931' }, inputsByScreen: { s2: { Edit_1: 'jiné' } },
+                  row: { screenUid: 's1', itemCode: 'LV', values: { Stav: 'Poškozeno' } } };
+    assert(simEvalRule({ kind: 'input', itemCode: 'Edit_1', op: 'ean' }, ctx), 'sim/rule: input (poslední hodnota)');
+    assert(!simEvalRule({ kind: 'input', screenUid: 's2', itemCode: 'Edit_1', op: 'ean' }, ctx), 'sim/rule: input podle okna');
+    assert(simEvalRule({ kind: 'row', itemCode: 'LV', column: 'Stav', op: 'eq', value: 'poškozeno' }, ctx), 'sim/rule: vybraný řádek');
+    assert(!simEvalRule({ kind: 'row', screenUid: 'jine', itemCode: 'LV', column: 'Stav', op: 'eq', value: 'Poškozeno' }, ctx), 'sim/rule: řádek z jiného okna');
+    const eA = { id: 'A', simRule: { kind: 'input', itemCode: 'Edit_1', op: 'ean' } };
+    const eB = { id: 'B', simRule: { kind: 'input', itemCode: 'Edit_1', op: 'empty' } };
+    const eD = { id: 'D' };
+    assert(simPickEdge([eB, eA, eD], ctx).edge.id === 'A', 'sim/pick: první splněné pravidlo');
+    assert(simPickEdge([eB, eD], ctx).edge.id === 'D', 'sim/pick: jinak výchozí šipka bez pravidla');
+    assert(simPickEdge([eB], ctx).none === true, 'sim/pick: nic nesplněno a bez výchozí');
+    assert(simPickEdge([{ id: 1 }, { id: 2 }], ctx).choices.length === 2, 'sim/pick: bez pravidel = původní výběrový dialog');
+    assert(simRuleSummary({ kind: 'row', column: 'Stav', op: 'eq', value: 'OK' }) === 'řádek.Stav = OK', 'sim/summary');
+    const scr = { uiItems: [Object.assign(createUIItem('TextBoxItem'), { code: 'Edit_1',
+      simValidation: [{ op: 'notEmpty' }, { op: 'ean', message: 'Zadali jste špatný EAN' }] })] };
+    assert(simValidateInputs(scr, { Edit_1: '' }).message.indexOf('Edit_1') !== -1, 'sim/validace: prázdné → výchozí hláška');
+    assert(simValidateInputs(scr, { Edit_1: '123' }).message === 'Zadali jste špatný EAN', 'sim/validace: vlastní hláška');
+    assert(simValidateInputs(scr, { Edit_1: '4006381333931' }) === null, 'sim/validace: platná hodnota projde');
+    assert(simIsBackButton({ menu: { rightMenuButtonCode: 'Button_Esc' } }, 'Button_Esc') && !simIsBackButton({ menu: {} }, 'Button_OK'), 'sim/validace: Zpět nevaliduje');
+  })();
+
+  (function testReviewYamlAndExport() {
+    const scr = JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[1].model));
+    scr.procCode = 'dbo.X'; scr.screenType = '10';
+    const xmlBefore = serializeXML(scr), sqlBefore = serializeSQL(scr);
+    scr.uid = 'scr-1'; scr.origin = 'manual';
+    scr.comments = [{ id: 'c1', author: 'Jiřina', role: 'customer', text: 'Řádek 1\nŘádek 2: "x"', createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', status: 'open', resolvedBy: null, resolvedAt: null, replyTo: null }];
+    scr.uiItems.find(i => i.type === 'TextBoxItem').simValidation = [{ op: 'ean', value: null, message: 'Špatný EAN' }];
+    assert(serializeXML(scr) === xmlBefore && serializeSQL(scr) === sqlBefore, 'review/export: XML a SQL pro server beze změny');
+    const proj = { version: 1, formatVersion: 3, projectName: 'T', screens: [scr],
+      diagram: { positions: { 0: { x: 1, y: 2 } }, edges: [{ from: { type: 'screen', id: 0 }, fromPort: 'Button_OK', to: { type: 'screen', id: 0 }, simRule: { kind: 'input', screenUid: 'scr-1', itemCode: 'Edit_text_1', op: 'eq', value: '5' } }], logicNodes: [], aliasNodes: [] },
+      review: { baseline: { acceptedAt: '2026-12-01T00:00:00.000Z', label: 'Verze 1', screens: { 'scr-1': 'fp' } }, round: 1 } };
+    const back = _parseYaml(_projectToYaml(proj));
+    assert(back.screens[0].comments[0].text === 'Řádek 1\nŘádek 2: "x"', 'review/yaml: komentář přežije YAML');
+    assert(back.screens[0].uid === 'scr-1' && back.review.baseline.label === 'Verze 1', 'review/yaml: uid a baseline přežijí YAML');
+    assert(back.diagram.edges[0].simRule.value === '5' && back.diagram.edges[0].simRule.op === 'eq', 'review/yaml: pravidlo šipky přežije YAML');
+    assert(back.screens[0].uiItems.find(i => i.type === 'TextBoxItem').simValidation[0].message === 'Špatný EAN', 'review/yaml: validace přežije YAML');
   })();
 
   console.log(`Tests: ${passed} passed, ${failed} failed`);

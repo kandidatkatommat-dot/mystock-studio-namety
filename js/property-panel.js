@@ -183,6 +183,11 @@ function showPropertyPanel(item) {
     el.addEventListener('change', () => applyPropertyChange(item, form));
     el.addEventListener('input',  () => applyPropertyChange(item, form));
   });
+  // D14: pole „hodnota" jen u operátorů, které ji potřebují
+  form.querySelectorAll('select[data-sfield="op"]').forEach(sel => sel.addEventListener('change', () => {
+    const v = sel.closest('.simval-row').querySelector('[data-sfield="value"]');
+    if (v) v.style.display = (SIM_RULE_OPS.find(o => o.op === sel.value) || {}).needsValue ? '' : 'none';
+  }));
 }
 
 function applyPropertyChange(item, form) {
@@ -297,6 +302,15 @@ function buildPropertyForm(item) {
   <div class="prop-section-title">🔎 Ukázková hodnota (náhled)</div>
   <div class="prop-sample-hint">Jen pro náhled a simulaci — neexportuje se do XML/SQL.</div>
   ${field('Hodnota', 'text', 'sampleValue', item.sampleValue)}
+</div>`;
+  }
+  if (item.type === 'TextBoxItem') {
+    html += `
+<div class="prop-section-sample prop-section-simval">
+  <div class="prop-section-title">🧪 Simulace – validace vstupu</div>
+  <div class="prop-sample-hint">Kdy je hodnota platná. Při nesplnění simulace ukáže chybovou hlášku a zůstane na okně. Neexportuje se do XML/SQL.</div>
+  <div id="simval-editor">${buildSimValidationEditor(item)}</div>
+  <button onclick="addSimValidation('${escHtml(item.code)}')" style="font-size:10px;color:#3182ce;background:none;border:1px dashed #3182ce;border-radius:3px;padding:3px;cursor:pointer;width:100%;margin-top:4px">+ Přidat pravidlo</button>
 </div>`;
   }
   if (item.type === 'ListViewItem') {
@@ -759,6 +773,13 @@ function readFormIntoItem(item, form) {
       }
     }
   });
+  form.querySelectorAll('[data-sval]').forEach(el => {
+    const r = parseInt(el.dataset.sval);
+    const fld = el.dataset.sfield;
+    if (r >= 0 && fld && Array.isArray(item.simValidation) && item.simValidation[r]) {
+      item.simValidation[r][fld] = el.value === '' ? null : el.value;
+    }
+  });
   form.querySelectorAll('[data-srow]').forEach(el => {
     const r = parseInt(el.dataset.srow);
     const colCode = el.dataset.scol;
@@ -797,6 +818,42 @@ function buildSampleRowsEditor(item) {
     </div>
   `).join('');
 }
+// Náměty D13/D14: pravidla validace TextBoxu pro simulaci
+function buildSimValidationEditor(item) {
+  const rows = Array.isArray(item.simValidation) ? item.simValidation : [];
+  if (!rows.length) return '<div style="font-size:10px;color:#a0aec0;text-align:center;padding:6px;">bez pravidel — v simulaci projde jakákoli hodnota</div>';
+  const opOpts = (sel) => SIM_RULE_OPS.map(o => `<option value="${o.op}"${o.op === sel ? ' selected' : ''}>${escHtml(o.label)}</option>`).join('');
+  return rows.map((r, i) => {
+    const needs = (SIM_RULE_OPS.find(o => o.op === r.op) || {}).needsValue;
+    return `
+    <div class="simval-row">
+      <div style="display:flex;gap:4px;align-items:center;">
+        <span style="font-size:10px;color:#718096;white-space:nowrap;">Platné, když hodnota</span>
+        <select data-sval="${i}" data-sfield="op" style="flex:1;font-size:10px;">${opOpts(r.op)}</select>
+        <span style="cursor:pointer;color:#fc8181;" title="Odebrat" onclick="removeSimValidation('${escHtml(item.code)}',${i})">&#10005;</span>
+      </div>
+      <input data-sval="${i}" data-sfield="value" value="${escHtml(r.value ?? '')}" placeholder="hodnota / regulární výraz" style="${needs ? '' : 'display:none;'}"/>
+      <input data-sval="${i}" data-sfield="message" value="${escHtml(r.message ?? '')}" placeholder="Chybová hláška, např. Zadali jste špatný EAN"/>
+    </div>`;
+  }).join('');
+}
+function addSimValidation(itemCode) {
+  const item = APP.model.uiItems.find(i => i.code === itemCode);
+  if (!item) return;
+  item.simValidation = Array.isArray(item.simValidation) ? item.simValidation : [];
+  item.simValidation.push({ op: 'notEmpty', value: null, message: null });
+  showPropertyPanel(item);
+  _scheduleSnapshot();
+}
+function removeSimValidation(itemCode, idx) {
+  const item = APP.model.uiItems.find(i => i.code === itemCode);
+  if (!item || !Array.isArray(item.simValidation)) return;
+  item.simValidation.splice(idx, 1);
+  if (!item.simValidation.length) delete item.simValidation;
+  showPropertyPanel(item);
+  _scheduleSnapshot();
+}
+
 function addSampleRow(itemCode) {
   const item = APP.model.uiItems.find(i => i.code === itemCode);
   if (!item) return;

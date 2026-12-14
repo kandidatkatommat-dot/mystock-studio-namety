@@ -62,6 +62,25 @@
     }
     .btn-group-section-hdr:first-child { border-top: none; }
     .btn-group-menu button { padding-left: 22px; }
+    /* Náměty B7–B10: menu Projekt vlevo */
+    .btn-project { background: #F38F24; color: #fff; }
+    .btn-project:hover { background: #dd7d16; }
+    .proj-menu { min-width: 260px; }
+    .proj-menu kbd { float: right; font: 9px monospace; color: #a0aec0; background: #1a202c; border: 1px solid #4a5568; border-radius: 3px; padding: 0 4px; margin-left: 14px; }
+    .proj-state { font-size: 10px; color: #a0aec0; white-space: nowrap; }
+    .proj-state.dirty { color: #f6ad55; }
+    .tb-sep-v { color: #4a5568; margin: 0 2px; }
+    .btn-sim-send { display: none; }
+    body.sim-only .btn-sim-send { display: inline-block; }
+    body.sim-only #project-group, body.sim-only #proj-state { display: none !important; }
+    .np-warn { display: none; background: #fffaf0; border: 1px solid #f6ad55; color: #7b341e; border-radius: 4px; padding: 7px 10px; font-size: 12px; margin-top: 8px; }
+    .np-warn.visible { display: block; }
+    .np-label { font-size: 11px; font-weight: 700; color: #4a5568; text-transform: uppercase; letter-spacing: .04em; margin: 6px 0; }
+    .np-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .np-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: #f7fafc; border: 1px solid #cbd5e0; border-radius: 6px; padding: 10px; cursor: pointer; color: #2d3748; font-size: 12px; }
+    .np-card:hover { border-color: #F38F24; background: #fffaf0; }
+    .np-card small { color: #718096; font-size: 10px; }
+    .np-ico { font-size: 20px; }
 
     /* ── Main layout ── */
     #main { display: flex; flex: 1; overflow: hidden; }
@@ -232,6 +251,15 @@
 
     /* ── Canvas area ── */
     #canvas-area { flex: 1; background: #4a5568; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 32px 16px 16px; overflow-y: auto; position: relative; }
+    .orient-switch { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 11; display: flex;
+      background: #1a202c; border: 1px solid #718096; border-radius: 16px; padding: 2px; gap: 2px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+    .orient-switch button { display: flex; align-items: center; gap: 5px; background: transparent; color: #cbd5e0; border: none;
+      border-radius: 14px; padding: 3px 11px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .orient-switch button:hover { background: #2d3748; }
+    .orient-switch button.active { background: #F38F24; color: #fff; }
+    .orient-switch.disabled { opacity: .45; pointer-events: none; }
+    .os-ico { display: inline-block; border: 2px solid currentColor; border-radius: 2px; }
+    .os-portrait { width: 7px; height: 11px; } .os-landscape { width: 11px; height: 7px; }
     #screen-type-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); border-radius: 20px; padding: 4px 12px; display: flex; gap: 6px; align-items: center; z-index: 10; }
     #screen-type-bar span { font-size: 10px; color: rgba(255,255,255,0.5); }
     .st-chip { font-size: 10px; color: #a0aec0; padding: 2px 8px; border-radius: 10px; cursor: pointer; }
@@ -1395,7 +1423,106 @@
     body.sim-only #sim-sl-items .sl-menu { display: none !important; }      /* zákazník nesmí editovat (duplikovat/přejmenovat/smazat obrazovku) */
 
     /* Panel komentáře v simulaci */
-    #sim-comment-panel { padding: 8px 10px; border-top: 1px solid #2d3748; background: #1f2740; }
+    #sim-body { flex: 1; display: flex; flex-direction: row; overflow: hidden; min-height: 0; }
+    #sim-review-resizer { flex-shrink: 0; }
+    #sim-comment-panel { width: var(--sim-review-w, 340px); min-width: 260px; max-width: 60vw; flex-shrink: 0;
+      padding: 10px 12px; border-left: 1px solid #2d3748; background: #1f2740; overflow-y: auto; box-sizing: border-box; }
+    /* ===== Náměty KV-R16733: diskuse (A1–A6), zvýraznění změn (C11–C12) ===== */
+    .rv-host { font-size: 12px; color: #e2e8f0; }
+    .rv-head { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 6px; }
+    .rv-title { font-weight: 700; font-size: 13px; }
+    .rv-open-count { font-size: 11px; color: #f6ad55; }
+    .rv-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .rv-tab { background: #2d3748; color: #cbd5e0; border: 1px solid #4a5568; border-radius: 12px; padding: 2px 9px; font-size: 11px; cursor: pointer; }
+    .rv-tab.active { background: #3182ce; border-color: #3182ce; color: #fff; }
+    .rv-tab-n { opacity: .75; margin-left: 2px; }
+    .rv-list { display: flex; flex-direction: column; gap: 8px; }
+    .rv-thread { display: flex; flex-direction: column; gap: 4px; }
+    .rv-card { background: #12121e; border: 1px solid #2d3748; border-left: 4px solid #3182ce; border-radius: 6px; padding: 7px 9px; }
+    .rv-card.rv-customer { border-left-color: #F38F24; }
+    .rv-card.rv-reply { margin-left: 16px; background: #171a2b; }
+    .rv-card.rv-resolved { opacity: .62; }
+    .rv-card-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-bottom: 3px; }
+    .rv-role { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 8px; background: #3182ce; color: #fff; }
+    .rv-customer .rv-role { background: #F38F24; }
+    .rv-author { font-weight: 600; }
+    .rv-time { margin-left: auto; font-size: 10px; color: #a0aec0; }
+    .rv-text { white-space: pre-wrap; line-height: 1.4; }
+    .rv-card-foot { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10px; }
+    .rv-status-open { color: #f6ad55; }
+    .rv-status-done { color: #68d391; }
+    .rv-actions { margin-left: auto; display: flex; gap: 8px; }
+    .rv-link { background: none; border: none; padding: 0; color: #63b3ed; cursor: pointer; font-size: 11px; text-decoration: underline; }
+    .rv-link.rv-del { color: #fc8181; }
+    .rv-show-resolved { margin-top: 8px; }
+    .rv-empty { color: #a0aec0; font-style: italic; padding: 6px 0; }
+    .rv-new { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2d3748; display: flex; flex-direction: column; gap: 6px; }
+    .rv-new-title { font-weight: 600; }
+    .rv-as { font-weight: 400; color: #a0aec0; font-size: 11px; }
+    .rv-input { width: 100%; box-sizing: border-box; background: #12121e; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px; padding: 5px 7px; font: inherit; resize: vertical; }
+    .rv-input:focus { border-color: #3182ce; outline: none; }
+    .rv-btn { align-self: flex-start; background: #F38F24; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .rv-btn:hover { filter: brightness(1.08); }
+    .rv-reply-form { margin-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .rv-form-row { display: flex; gap: 10px; align-items: center; }
+    /* světlá varianta (pravý panel editoru) */
+    .rv-light { color: #2d3748; }
+    .rv-light .rv-card { background: #f7fafc; border-color: #e2e8f0; border-left-color: #3182ce; }
+    .rv-light .rv-card.rv-customer { border-left-color: #F38F24; }
+    .rv-light .rv-card.rv-reply { background: #edf2f7; }
+    .rv-light .rv-tab { background: #edf2f7; color: #4a5568; border-color: #cbd5e0; }
+    .rv-light .rv-tab.active { background: #3182ce; color: #fff; border-color: #3182ce; }
+    .rv-light .rv-input { background: #fff; color: #2d3748; border-color: #cbd5e0; }
+    .rv-light .rv-new { border-top-color: #e2e8f0; }
+    .rv-light .rv-time, .rv-light .rv-as, .rv-light .rv-empty { color: #718096; }
+    .rv-light .rv-link { color: #2b6cb0; }
+    .rv-light .rv-open-count { color: #c05621; }
+    .rv-light .rv-status-open { color: #c05621; }
+    .rv-light .rv-status-done { color: #2f855a; }
+    /* odznaky v seznamech */
+    .rv-count-badge { margin-left: 4px; font-size: 10px; background: #F38F24; color: #fff; border-radius: 8px; padding: 0 5px; font-weight: 700; }
+    .rv-chg-badge { margin-left: 4px; font-size: 9px; font-weight: 700; border-radius: 3px; padding: 0 4px; color: #fff; text-transform: uppercase; }
+    .rv-chg-badge.rv-chg-new { background: #2f9e44; }
+    .rv-chg-badge.rv-chg-changed { background: #e8590c; }
+    .sl-item.rv-chg-new { box-shadow: inset 4px 0 0 #2f9e44; }
+    .sl-item.rv-chg-changed { box-shadow: inset 4px 0 0 #e8590c; }
+    .diag-card-wrap.rv-chg-new .diag-pda-device { outline: 4px solid #2f9e44; outline-offset: 3px; }
+    .diag-card-wrap.rv-chg-changed .diag-pda-device { outline: 4px solid #e8590c; outline-offset: 3px; }
+    .rv-diag-row { display: flex; justify-content: center; gap: 3px; margin-top: 2px; }
+    .rv-diag-row .rv-chg-badge, .rv-diag-row .rv-count-badge { font-size: 7px; }
+    /* legenda */
+    .rv-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #cbd5e0; flex-shrink: 0; }
+    .rv-legend-diag { margin-top: 6px; background: rgba(17,24,39,.85); border: 1px solid #2d3748; border-radius: 6px; padding: 5px 8px; }
+    .rv-hl-label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .rv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .rv-dot-new { background: #2f9e44; } .rv-dot-changed { background: #e8590c; }
+    .rv-legend-base { color: #a0aec0; font-style: italic; }
+    #sim-analyst-note-row { margin-bottom: 10px; }
+    /* Náměty D13–D15: vstupy, chybové hlášky a výběr řádku v simulaci */
+    #pda-screen { position: relative; }
+    input.sim-input { display: block; width: 100%; box-sizing: border-box; border: none; outline: none; background: transparent;
+      font: inherit; color: #212121; padding: 0; font-style: normal; }
+    input.sim-input::placeholder { color: #a6a6a6; font-style: italic; }
+    .ui-textbox-wrap:has(input.sim-input:focus) { border-color: #0b71ca !important; box-shadow: 0 0 0 1px #0b71ca; }
+    input.sim-input.sim-input-err { color: #c62828; }
+    .ui-textbox-wrap:has(input.sim-input-err) { border-color: #c62828 !important; box-shadow: 0 0 0 1px #c62828; }
+    .sim-pda-dialog-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .sim-pda-dialog { background: #fff; color: #212121; width: 82%; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4); padding: 16px 16px 8px; font-family: Roboto, Arial, sans-serif; }
+    .sim-pda-dialog-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    .sim-pda-dialog.err .sim-pda-dialog-title { color: #c62828; }
+    .sim-pda-dialog-msg { font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
+    .sim-pda-dialog-ok { display: block; margin: 12px 0 0 auto; background: none; border: none; color: #F38F24; font-weight: 700; font-size: 14px; padding: 6px 10px; cursor: pointer; }
+    .simval-row { display: flex; flex-direction: column; gap: 3px; padding: 5px; margin-bottom: 5px; background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; }
+    .simval-row input { border: 1px solid #e2e8f0; border-radius: 3px; padding: 3px 5px; font-size: 10px; }
+    .dee-rule-box { background: #f0f7ff; border: 1px solid #bee3f8; border-radius: 5px; padding: 8px; }
+    .dee-rule-box select, .dee-rule-box input { font-size: 11px; padding: 4px; box-sizing: border-box; }
+    .dee-rule-hint { font-size: 10px; color: #4a5568; margin-top: 4px; }
+    .sim-row-picked { outline: 3px solid #F38F24; outline-offset: -3px; }
+    .sim-rule-eval { color: #cbd5e0; font-size: 11px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .sim-rule-eval b { color: #fff; font-size: 13px; }
+    .sim-rule-eval code { background: #2d3748; padding: 2px 6px; border-radius: 3px; color: #fbd38d; }
+    #sim-analyst-note { white-space: pre-wrap; font-size: 12px; color: #e2e8f0; background: #12121e; border: 1px solid #2d3748;
+      border-left: 3px solid #3182ce; border-radius: 4px; padding: 6px 8px; }
     #sim-comment-panel label { display: block; font-size: 11px; color: #a0aec0; margin-bottom: 4px; }
     #sim-comment-text { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical;
       background: #12121e; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px; padding: 6px 8px; font-size: 12px; font-family: inherit; }
@@ -1413,7 +1540,27 @@
   <!-- Toolbar -->
   <div id="toolbar">
     <h1>mySTOCK Studio</h1>
-    <div class="spacer"></div>
+    <!-- Náměty B7/B8/B10: projektové operace vlevo v jednom menu (vzor Word / Office) -->
+    <span class="recent-wrap proj-wrap" style="position:relative;display:inline-block;">
+      <div class="btn-group" id="project-group">
+        <button class="btn btn-project btn-group-toggle" onclick="toggleBtnGroup('project-group')" title="Nový, otevřít, uložit…">📁 Projekt</button>
+        <div class="btn-group-menu proj-menu">
+          <button onclick="closeBtnGroup('project-group');newProject()">🆕 Nový projekt…</button>
+          <button onclick="closeBtnGroup('project-group');loadProject()">📂 Otevřít projekt… <kbd>Ctrl+O</kbd></button>
+          <button class="btn-proj-recent" onclick="closeBtnGroup('project-group');toggleRecentMenu(event)">🕘 Otevřít nedávný ▸</button>
+          <div class="btn-group-section-hdr">Uložení</div>
+          <button onclick="closeBtnGroup('project-group');saveProjectToFile()">💾 Uložit <kbd>Ctrl+S</kbd></button>
+          <button onclick="closeBtnGroup('project-group');saveProjectAs()">💾 Uložit jako…</button>
+          <button onclick="closeBtnGroup('project-group');saveProject()" title="Stáhne kopii projektu do složky Stažené soubory (nepřepisuje otevřený soubor)">⬇ Stáhnout kopii projektu (.yaml)</button>
+          <div class="btn-group-section-hdr">Připomínkové řízení</div>
+          <button onclick="closeBtnGroup('project-group');openAcceptVersionModal()" title="Uloží aktuální stav jako přijatou verzi — zvýraznění změn začne načisto">✅ Přijmout verzi a začít nové kolo…</button>
+        </div>
+      </div>
+      <div id="recent-menu" class="recent-menu" style="display:none;"></div>
+    </span>
+    <span id="proj-state" class="proj-state" title="Stav projektu"></span>
+    <button class="btn btn-proj-download btn-sim-send" onclick="saveProject()" title="Stáhne soubor s vašimi připomínkami — pošlete ho zpět analytikovi">📨 Odeslat připomínky (stáhnout soubor)</button>
+    <span class="tb-sep-v">|</span>
     <button id="btn-undo" class="btn btn-undo" onclick="undo()" disabled title="Ctrl+Z">&#8629; Undo</button>
     <button id="btn-redo" class="btn btn-undo" onclick="redo()" disabled title="Ctrl+Y">&#8631; Redo</button>
 	<span style="color:#4a5568;margin:0 4px;">|</span>
@@ -1439,7 +1586,7 @@
         <div class="btn-group-section-hdr">🌐 HTML log</div>
         <button onclick="closeBtnGroup('import-group');importHtmlLog()">Import HTML log</button>
         <div class="btn-group-section-hdr">💬 Komentáře</div>
-        <button onclick="closeBtnGroup('import-group');importCommentsFromProject()">Importovat komentáře ze simulace</button>
+        <button onclick="closeBtnGroup('import-group');importCommentsFromProject()">Importovat připomínky ze simulace</button>
       </div>
     </div>
     <div class="btn-group" id="export-group">
@@ -1461,16 +1608,7 @@
           title="Vygenerovat samostatný HTML soubor pro zákazníka (simulace, volitelně i read-only graf procesu)">&#128230; Export simulace…</button>
       </div>
     </div>
-    <span style="color:#4a5568;margin:0 4px;">|</span>
-    <button class="btn btn-new-project" onclick="newProject()">🆕 Nový projekt</button>
-    <button class="btn btn-proj-save-file" onclick="saveProjectToFile()">💾 Uložit projekt</button>
-    <button class="btn btn-proj-save-as" onclick="saveProjectAs()">💾 Uložit jako…</button>
-    <button class="btn btn-proj-download" onclick="saveProject()">⬇️ Stáhnout projekt</button>
-    <button class="btn btn-proj-load" onclick="loadProject()">📂 Načíst projekt</button>
-    <span class="recent-wrap" style="position:relative;display:inline-block;">
-      <button class="btn btn-proj-recent" onclick="toggleRecentMenu(event)">🕘 Poslední</button>
-      <div id="recent-menu" class="recent-menu" style="display:none;"></div>
-    </span>
+    <div class="spacer"></div>
     <div class="mode-toggle">
       <button id="btn-mode-editor"     class="mode-toggle-btn active"   onclick="setEditorMode('editor')">✏ Editor</button>
       <button id="btn-mode-diagram"    class="mode-toggle-btn inactive" onclick="setEditorMode('diagram')">🗺 Diagram</button>
@@ -1560,6 +1698,11 @@
 
     <!-- Canvas -->
     <div id="canvas-area">
+      <!-- Náměty B9: viditelný přepínač orientace přímo nad zařízením (synchronní s polem v liště) -->
+      <div id="orient-switch" class="orient-switch" title="Orientace okna (náhled v nástroji, ukládá se do projektu)">
+        <button type="button" data-orient="" onclick="setScreenOrientation('')"><span class="os-ico os-portrait"></span>Na výšku</button>
+        <button type="button" data-orient="landscape" onclick="setScreenOrientation('landscape')"><span class="os-ico os-landscape"></span>Na šířku</button>
+      </div>
       <div id="screen-type-bar" style="display:none">
         <!-- removed – ScreenType is now in toolbar -->
       </div>
@@ -1699,6 +1842,7 @@
                   onclick="toggleDiagramComments()"
                   title="Zobrazit komentáře u všech obrazovek">💬 Komentáře</button>
         </div>
+        <div id="diag-review-legend" class="rv-legend rv-legend-diag"></div>
       </div>
       <div id="diag-connect-hint" style="display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:50;background:#2d3748;color:#fff;padding:6px 14px;border-radius:6px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.35);">
         Klikni na cíl spojení &nbsp;·&nbsp; <b id="diag-connect-hint-list" style="cursor:pointer;text-decoration:underline;">L = vybrat ze seznamu</b> &nbsp;·&nbsp; Esc = zrušit
@@ -1722,19 +1866,26 @@
       <div id="sim-topbar">
         <button id="sim-back-btn" disabled onclick="_simBack()" title="Zpět">&#8592; Zpět</button>
         <div id="sim-breadcrumb"></div>
+        <div id="sim-review-legend" class="rv-legend"></div>
         <button id="sim-reset-btn" onclick="_simReset()" title="Začít znovu od první obrazovky">&#8635; Reset</button>
       </div>
-      <div id="sim-canvas">
-        <div id="sim-pda-wrap"></div>
-      </div>
-      <div id="sim-comment-panel">
-        <div id="sim-tts-row" style="display:none;">
-          <label>&#128266; Text k přečtení</label>
-          <span id="sim-tts-value"></span>
+      <div id="sim-body">
+        <div id="sim-canvas">
+          <div id="sim-pda-wrap"></div>
         </div>
-        <label for="sim-comment-text">&#128172; Komentář k tomuto oknu</label>
-        <textarea id="sim-comment-text" placeholder="Napište poznámku k této obrazovce…"
-          oninput="_simSetComment(this.value)"></textarea>
+        <div id="sim-review-resizer" class="panel-resizer" title="Táhnout pro změnu šířky"></div>
+        <!-- Náměty A1–A6: diskuse v pravém sloupci (dříve malý panel pod obrazovkou) -->
+        <aside id="sim-comment-panel">
+          <div id="sim-tts-row" style="display:none;">
+            <label>&#128266; Text k přečtení</label>
+            <span id="sim-tts-value"></span>
+          </div>
+          <div id="sim-analyst-note-row" style="display:none;">
+            <label>&#128221; Poznámka analytika k oknu</label>
+            <div id="sim-analyst-note"></div>
+          </div>
+          <div id="sim-review-thread" class="rv-host"></div>
+        </aside>
       </div>
     </div>
   </div>
@@ -1961,13 +2112,46 @@
   </div>
 
   <!-- New project modal -->
+  <!-- Náměty B10: jeden dialog „Nový projekt" s výběrem, jak začít -->
   <div class="modal-overlay" id="new-project-modal">
-    <div class="modal" style="width:420px;">
-      <h2>Nový projekt</h2>
-      <p style="margin:12px 0 20px;color:#4a5568;">Máte neuložené změny. Pokud budete pokračovat, přijdete o rozpracovanou práci.</p>
+    <div class="modal" style="width:560px;">
+      <h2>🆕 Nový projekt</h2>
+      <div id="np-dirty-warn" class="np-warn">⚠ Máte neuložené změny. Založením nového projektu o ně přijdete — nejdřív případně <a href="#" onclick="closeModal('new-project-modal');saveProjectToFile();return false;">uložte projekt</a>.</div>
+      <div class="prop-field" style="margin:10px 0;">
+        <label>Název projektu</label>
+        <input id="np-name" type="text" placeholder="např. Vratky – DEXTRUM" style="width:100%;box-sizing:border-box;"/>
+      </div>
+      <div class="np-label">Jak chcete začít?</div>
+      <div class="np-grid">
+        <button type="button" class="np-card" onclick="_npStart('empty')"><span class="np-ico">📄</span><b>Prázdný projekt</b><small>jedna prázdná obrazovka</small></button>
+        <button type="button" class="np-card" onclick="_npStart('template')"><span class="np-ico">🧩</span><b>Ze šablony</b><small>první obrazovka ze šablony</small></button>
+        <button type="button" class="np-card" onclick="_npStart('mermaid')"><span class="np-ico">🗺</span><b>Z Mermaid diagramu</b><small>.mmd + YAML okna (např. ze skillu Claude)</small></button>
+        <button type="button" class="np-card" onclick="_npStart('talog')"><span class="np-ico">📜</span><b>Z TA SQL logu</b><small>průchod automatického testu</small></button>
+        <button type="button" class="np-card" onclick="_npStart('htmllog')"><span class="np-ico">🌐</span><b>Z HTML logu PDA</b><small>log stavu terminálů z Ventusu</small></button>
+        <button type="button" class="np-card" onclick="closeModal('new-project-modal');loadProject()"><span class="np-ico">📂</span><b>Otevřít existující…</b><small>projekt .yaml</small></button>
+      </div>
       <div class="modal-footer">
-        <button class="btn-ok" onclick="_confirmNewProject()">Zahodit změny</button>
         <button class="btn-cancel" onclick="closeModal('new-project-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Náměty C12: přijmout verzi a začít nové kolo připomínek -->
+  <div class="modal-overlay" id="accept-version-modal">
+    <div class="modal" style="width:480px;">
+      <h2>✅ Přijmout verzi a začít nové kolo</h2>
+      <p style="margin:8px 0;color:#4a5568;font-size:12px;">Aktuální stav všech obrazovek se uloží jako <b>přijatá verze</b>. Od teď se jako „nové" a „změněné" zvýrazní jen to, co se změní po tomto okamžiku.</p>
+      <ul id="av-summary" style="font-size:12px;color:#2d3748;margin:6px 0 10px 18px;"></ul>
+      <div class="prop-field">
+        <label>Označení verze</label>
+        <input id="av-label" type="text" style="width:100%;box-sizing:border-box;"/>
+      </div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;color:#2d3748;">
+        <input id="av-archive" type="checkbox" checked/> Archivovat vyřešené připomínky (v seznamu se už nezobrazí, v projektu zůstanou)
+      </label>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('accept-version-modal')">Zrušit</button>
+        <button class="btn-ok" onclick="confirmAcceptVersion()">Přijmout verzi</button>
       </div>
     </div>
   </div>
@@ -2113,6 +2297,18 @@
       <div class="prop-field" style="margin-top:10px;">
         <label>Podmínka přechodu (slovně)</label>
         <textarea id="dee-condition" rows="3" placeholder="např. input pole je prázdné" style="width:100%;box-sizing:border-box;resize:vertical;font-size:11px;padding:4px;border:1px solid #cbd5e0;border-radius:3px;"></textarea>
+      </div>
+      <!-- Náměty D13/D15: strojově vyhodnotitelná podmínka pro simulaci -->
+      <div class="prop-field" style="margin-top:10px;">
+        <label>🧪 Podmínka pro simulaci (volitelné)</label>
+        <div class="dee-rule-box">
+          <select id="dee-rule-src" style="width:100%;" onchange="_deeRuleSync()"></select>
+          <div id="dee-rule-opwrap" style="display:flex;gap:6px;margin-top:6px;">
+            <select id="dee-rule-op" style="flex:1;" onchange="_deeRuleSync()"></select>
+            <input id="dee-rule-val" type="text" placeholder="hodnota" style="flex:1;"/>
+          </div>
+          <div class="dee-rule-hint">Simulace touto šipkou projde, jen když podmínka platí. Šipky bez podmínky = výchozí cesta.</div>
+        </div>
       </div>
       <div class="prop-field" style="margin-top:10px;">
         <label>Barva šipky</label>
@@ -2311,6 +2507,8 @@
   <script src="js/xml-serializer.js"></script>
   <script src="js/sql-parser.js"></script>
   <script src="js/screen-merge.js"></script>
+<script src="js/review.js"></script>
+<script src="js/review-ui.js"></script>
   <script src="js/sql-serializer.js"></script>
   <script src="js/ta-sql-log-parser.js"></script>
   <script src="js/html-log-parser.js"></script>

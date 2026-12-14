@@ -25,6 +25,22 @@ function initOrientationBar() {
   // Screen 200 je landscape-only vlastní design — přepínač nedává smysl.
   sel.disabled = is200;
   sel.value = is200 ? '' : (APP.model.orientation === 'landscape' ? 'landscape' : '');
+  // B9: segmentový přepínač nad zařízením
+  const sw = document.getElementById('orient-switch');
+  if (sw) {
+    sw.classList.toggle('disabled', is200);
+    sw.title = is200 ? 'Screen 200 je vždy na šířku' : 'Orientace okna (náhled v nástroji, ukládá se do projektu)';
+    const cur = is200 ? 'landscape' : (APP.model.orientation === 'landscape' ? 'landscape' : '');
+    sw.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.orient === cur));
+  }
+}
+
+function setScreenOrientation(v) {
+  if (!APP.model || APP.model.screenType === '200') return;
+  APP.model.orientation = v || null;
+  renderCanvas(APP.model);
+  _refreshDiagramThumbnail(APP.currentScreenIdx);
+  _scheduleSnapshot();
 }
 
 function renderCanvas(model) {

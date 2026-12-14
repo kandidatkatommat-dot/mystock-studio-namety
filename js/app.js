@@ -54,7 +54,10 @@ function init() {
   const diagSlSearch = document.getElementById('diag-sl-search');
   if (diagSlSearch) diagSlSearch.value = '';
   const firstScreen = JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[0].model));
+  firstScreen.origin = 'manual';
   APP.screens = [firstScreen];
+  reviewEnsureUids(APP.screens);
+  APP.review = { baseline: null };
   APP.currentScreenIdx = 0;
   APP.undoStacks = [[]]; // Task 2: per-screen undo stacks
   APP.redoStacks = [[]]; // Task 2: per-screen redo stacks
@@ -98,7 +101,8 @@ async function _checkAutosaveOnInit() {
   // Recent seznam nedává smysl. Skryj celý wrapper (ne jen tlačítko, ať nezůstane mezera).
   if (!window.showOpenFilePicker) {
     const recentBtn = document.querySelector('.btn-proj-recent');
-    if (recentBtn) (recentBtn.closest('.recent-wrap') || recentBtn).style.display = 'none';
+    // Položka je teď uvnitř menu Projekt (B8) — skrýt jen ji, ne celé menu.
+    if (recentBtn) recentBtn.style.display = 'none';
   }
   // Načti persistovaný save handle z IndexedDB (přežívá reload). Permission
   // prompt přijde až při prvním Uložit projekt — vyžaduje user-gesture.
@@ -151,7 +155,7 @@ function _restoreAutosave() {
     // Přepíšeme autosave aktuálním stavem — práce zůstane obnovitelná i po dalším
     // zavření bez uložení. Autosave se vymaže až při explicitním saveProject().
     try {
-      localStorage.setItem('sde-autosave', JSON.stringify({ version: 1, projectName: APP.projectName, screens: APP.screens, diagram: APP.diagram }));
+      localStorage.setItem('sde-autosave', JSON.stringify({ version: 1, projectName: APP.projectName, screens: APP.screens, diagram: APP.diagram, review: APP.review || null }));
     } catch(e) { /* ignore quota errors */ }
     _autosaveDirty = true;
     _projectDirty  = true;
@@ -211,6 +215,9 @@ function _bootSimOnly() {
   _restoring = true;
   try {
     _applyProjectData(project);
+    // Připomínky, které zákazník napsal dříve v tomto souboru simulace (uložené v prohlížeči)
+    const restored = (typeof reviewSimOnlyRestore === 'function') ? reviewSimOnlyRestore() : 0;
+    if (restored) setTimeout(() => showToast('Obnoveno ' + restored + ' rozpracovaných připomínek'), 300);
   } catch (e) {
     // Chybu nepolykáme tiše (jinak by zákazník viděl půl-rozbitou prázdnou stránku
     // bez vysvětlení). Zalogujeme + toast, ale i tak vstoupíme do simulačního režimu,
@@ -226,12 +233,27 @@ function _bootSimOnly() {
   setEditorMode('simulation');
 }
 
+// Náměty B10: jeden dialog s výběrem, jak nový projekt založit (prázdný / šablona / import).
 function newProject() {
-  if (_projectDirty) {
-    openModal('new-project-modal');
-  } else {
-    _confirmNewProject();
+  const warn = document.getElementById('np-dirty-warn');
+  if (warn) warn.classList.toggle('visible', !!_projectDirty);
+  const nameEl = document.getElementById('np-name');
+  if (nameEl) nameEl.value = '';
+  openModal('new-project-modal');
+  setTimeout(() => nameEl && nameEl.focus(), 50);
+}
+
+function _npStart(kind) {
+  const name = ((document.getElementById('np-name') || {}).value || '').trim();
+  _confirmNewProject();                       // vyčistí projekt (+ zavře dialog)
+  if (name) {
+    APP.projectName = name;
+    document.getElementById('tb-projectname').value = name;
   }
+  if (kind === 'template') { _addScreenPending = false; openTemplatesModal(); }
+  else if (kind === 'mermaid') importMermaid();
+  else if (kind === 'talog')   importTaSqlLog();
+  else if (kind === 'htmllog') importHtmlLog();
 }
 
 function _confirmNewProject() {
@@ -248,7 +270,9 @@ function _confirmNewProject() {
   _saveFileHandle = null;
   _clearPersistedSaveHandle();   // fire-and-forget
   _setSaveTooltip();
-  APP.screens = [JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[0].model))];
+  APP.screens = [Object.assign(JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[0].model)), { origin: 'manual' })];
+  reviewEnsureUids(APP.screens);
+  APP.review = { baseline: null };
   APP.currentScreenIdx = 0;
   APP.selectedCode = null;
   APP.selectedMenuCode = null;

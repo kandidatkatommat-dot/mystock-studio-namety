@@ -60,6 +60,11 @@ function reviewSimOnlyRestore() {
 
 // ---- Vlákno komentářů jednoho okna ----
 // host: element; screen: obrazovka; opts: { theme: 'dark'|'light', compact }
+// Vlákno patří do filtru role, pokud v něm daná strana psala (kořen nebo odpověď)
+function _rvThreadHasRole(t, role) {
+  return t.root.role === role || t.replies.some(r => r.role === role);
+}
+
 function renderReviewThread(host, screen, opts) {
   if (!host) return;
   opts = opts || {};
@@ -71,15 +76,15 @@ function renderReviewThread(host, screen, opts) {
   const threads = reviewThreads(screen);
   const counts = {
     all: threads.length,
-    analyst: threads.filter(t => t.root.role === 'analyst').length,
-    customer: threads.filter(t => t.root.role === 'customer').length,
+    analyst: threads.filter(t => _rvThreadHasRole(t, 'analyst')).length,
+    customer: threads.filter(t => _rvThreadHasRole(t, 'customer')).length,
     open: threads.filter(t => t.root.status !== 'resolved').length,
   };
   const resolvedCount = threads.filter(t => t.root.status === 'resolved').length;
   let visible = threads.filter(t =>
     _rvFilter === 'all' ? true :
     _rvFilter === 'open' ? t.root.status !== 'resolved' :
-    t.root.role === _rvFilter);
+    _rvThreadHasRole(t, _rvFilter));
   const hiddenResolved = (!_rvShowResolved && _rvFilter !== 'open') ? visible.filter(t => t.root.status === 'resolved').length : 0;
   if (!_rvShowResolved && _rvFilter !== 'open') visible = visible.filter(t => t.root.status !== 'resolved');
 

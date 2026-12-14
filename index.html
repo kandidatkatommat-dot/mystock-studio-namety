@@ -1484,12 +1484,12 @@
     .rv-chg-badge { margin-left: 4px; font-size: 9px; font-weight: 700; border-radius: 3px; padding: 0 4px; color: #fff; text-transform: uppercase; }
     .rv-chg-badge.rv-chg-new { background: #2f9e44; }
     .rv-chg-badge.rv-chg-changed { background: #e8590c; }
-    .sl-item.rv-chg-new { box-shadow: inset 4px 0 0 #2f9e44; }
-    .sl-item.rv-chg-changed { box-shadow: inset 4px 0 0 #e8590c; }
-    .diag-card-wrap.rv-chg-new .diag-pda-device { outline: 4px solid #2f9e44; outline-offset: 3px; }
-    .diag-card-wrap.rv-chg-changed .diag-pda-device { outline: 4px solid #e8590c; outline-offset: 3px; }
+    .sl-item.rv-chg-new { background-image: linear-gradient(to right, #2f9e44 4px, transparent 4px); }
+    .sl-item.rv-chg-changed { background-image: linear-gradient(to right, #e8590c 4px, transparent 4px); }
+    .diag-card-wrap.rv-chg-new .diag-pda-device { box-shadow: 0 0 0 3px #1a202c, 0 0 0 8px #2f9e44; }
+    .diag-card-wrap.rv-chg-changed .diag-pda-device { box-shadow: 0 0 0 3px #1a202c, 0 0 0 8px #e8590c; }
     .rv-diag-row { display: flex; justify-content: center; gap: 3px; margin-top: 2px; }
-    .rv-diag-row .rv-chg-badge, .rv-diag-row .rv-count-badge { font-size: 7px; }
+    .rv-diag-row .rv-chg-badge, .rv-diag-row .rv-count-badge { font-size: 9px; }
     /* legenda */
     .rv-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #cbd5e0; flex-shrink: 0; }
     .rv-legend-diag { margin-top: 6px; background: rgba(17,24,39,.85); border: 1px solid #2d3748; border-radius: 6px; padding: 5px 8px; }

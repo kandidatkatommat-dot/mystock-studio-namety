@@ -4361,6 +4361,20 @@ A --> B`;
     assert(simIsBackButton({ menu: { rightMenuButtonCode: 'Button_Esc' } }, 'Button_Esc') && !simIsBackButton({ menu: {} }, 'Button_OK'), 'sim/validace: Zpět nevaliduje');
   })();
 
+  (function testCarryEditorFields() {
+    const prev = JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[1].model));
+    prev.procCode = 'dbo.X'; prev.screenType = '10';
+    prev.uid = 'u-1'; prev.comments = [{ id: 'c' }]; prev.screenName = 'Sken'; prev.comment = 'Poznámka'; prev.isStartScreen = true;
+    const tb = prev.uiItems.find(i => i.type === 'TextBoxItem');
+    tb.simValidation = [{ op: 'ean', message: 'Zlý EAN' }]; tb.sampleValue = '123';
+    const next = reviewCarryEditorFields(prev, parseXML(serializeXML(prev)));
+    assert(next.uid === 'u-1' && next.comments.length === 1, 'carry/xml: uid a diskusia');
+    assert(next.screenName === 'Sken' && next.comment === 'Poznámka' && next.isStartScreen === true, 'carry/xml: názov, poznámka a štart okna');
+    const ntb = next.uiItems.find(i => i.code === tb.code);
+    assert(ntb.simValidation && ntb.simValidation[0].op === 'ean' && ntb.sampleValue === '123', 'carry/xml: validácia a ukážková hodnota poľa');
+    assert(serializeXML(next) === serializeXML(parseXML(serializeXML(prev))), 'carry/xml: prenos nezmení XML výstup');
+  })();
+
   (function testReviewYamlAndExport() {
     const scr = JSON.parse(JSON.stringify(BUILTIN_TEMPLATES[1].model));
     scr.procCode = 'dbo.X'; scr.screenType = '10';

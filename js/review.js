@@ -42,6 +42,29 @@ function reviewCarryProjectFields(fromModel, toModel) {
   return toModel;
 }
 
+// Úprava v paneli XML/SQL nahradí celé okno modelom z textu. XML ani SQL nenesú údaje, ktoré žijú len
+// v projekte (názov okna, poznámka analytika, ukážkové dáta, validácie simulácie…) – prenesieme ich zo
+// starého modelu: na úrovni okna aj prvkov (párované podľa kódu). Prenáša sa len tam, kde nový model
+// hodnotu nemá (null/undefined), takže nič z XML/SQL sa neprepíše.
+const EDITOR_ONLY_SCREEN_FIELDS = ['screenName', 'comment', 'isStartScreen', 'ttsText', 'orientation'];
+const EDITOR_ONLY_ITEM_FIELDS = ['comment', 'sampleValue', 'sampleRows', 'simValidation'];
+function reviewCarryEditorFields(fromModel, toModel) {
+  reviewCarryProjectFields(fromModel, toModel);
+  if (!fromModel || !toModel) return toModel;
+  EDITOR_ONLY_SCREEN_FIELDS.forEach(k => {
+    if (fromModel[k] != null && toModel[k] == null) toModel[k] = fromModel[k];
+  });
+  const prevItems = new Map((fromModel.uiItems || []).map(i => [i.code, i]));
+  (toModel.uiItems || []).forEach(it => {
+    const prev = prevItems.get(it.code);
+    if (!prev) return;
+    EDITOR_ONLY_ITEM_FIELDS.forEach(k => {
+      if (prev[k] != null && it[k] == null) it[k] = prev[k];
+    });
+  });
+  return toModel;
+}
+
 function reviewMarkOrigin(screen, origin) {
   if (screen) screen.origin = origin;
   return screen;

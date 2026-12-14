@@ -4301,7 +4301,7 @@ function onXmlInput() {
     try {
       const parsed = parseXML(text);
       pushUndo();
-      APP.model = reviewCarryProjectFields(APP.model, parsed);
+      APP.model = reviewCarryEditorFields(APP.model, parsed);
       renderCanvas(APP.model);
       setXmlStatus(true, '');
     } catch (e) {
@@ -4318,7 +4318,7 @@ function onSqlInput() {
     try {
       const { model, banners } = parseSQL(text);
       pushUndo();
-      APP.model = reviewCarryProjectFields(APP.model, model);
+      APP.model = reviewCarryEditorFields(APP.model, model);
       document.getElementById('tb-proccode').value = APP.model.procCode || '';
         document.getElementById('tb-screenname').value = APP.model.screenName || '';
       initScreenTypeBar();

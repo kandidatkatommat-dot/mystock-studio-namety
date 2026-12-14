@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Námety pre mySTOCK Studio</title>
+<meta name="claude:search" content="Prezentácia zmien v návrhárovi obrazoviek mobilného klienta mySTOCK Studio podľa námetov z porady. Ku každej skupine námetov ukazuje problém, porovnané možnosti, zvolené riešenie a snímky obrazovky pred a po. Obsahuje aj porovnanie s príbuznými nástrojmi, zistené chyby a otvorené otázky. Kapitoly sa dajú prechádzať šípkami ako snímky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#12151c);--ink:light-dark(#151922,#e8ebf1);--mut:light-dark(#5a6170,#a3aab8);
+  --line:light-dark(#e3e5ea,#2a303c);--soft:light-dark(#f4f5f7,#1a1f29);
+  --slate:#1f2533;--slate2:#283043;--on:#eef1f6;--onm:#aab3c4;
+  --or:#f38f24;--ord:light-dark(#b95f00,#ffb066);--orbg:light-dark(#fff3e6,#2d2015);
+  --ok:light-dark(#1f7a3a,#6fd08c);--okbg:light-dark(#e8f6ec,#15281b);
+  --bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,42px);font-weight:700}
+h3{font-size:21px;font-weight:600;line-height:1.25;margin-top:1.6em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--ord)}
+img{max-width:100%;height:auto;display:block}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.dark{background:var(--slate);color:var(--on)}
+.dark p,.dark li{color:var(--on)}
+.dark .mut{color:var(--onm)}
+.mut{color:var(--mut)}
+.alt{background:var(--soft)}
+
+/* navigácia */
+nav.top{position:sticky;top:0;z-index:20;background:var(--slate);border-bottom:1px solid #000}
+nav.top .wrap{display:flex;gap:4px;align-items:center;padding:8px max(5vw,16px);max-width:none}
+nav.top .brand{color:#fff;font:700 15px "Inter Tight",sans-serif;margin-right:12px;white-space:nowrap}
+nav.top .brand b{color:var(--or)}
+nav.top .scroll{display:flex;gap:2px;scrollbar-width:none}
+nav.top .scroll::-webkit-scrollbar{display:none}
+nav.top a{flex:none;color:var(--onm);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:6px;white-space:nowrap}
+nav.top a:hover,nav.top a.on{color:#fff;background:var(--slate2)}
+nav.top a.on{box-shadow:inset 0 -2px 0 var(--or)}
+nav.top .keys{margin-left:auto;color:var(--onm);font-size:13px;white-space:nowrap;padding-left:12px}
+@media(max-width:900px){nav.top .keys{display:none}}
+
+/* úvod */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .shot{border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid #3a4257}
+.lead{font-size:19px;line-height:1.5;color:var(--on)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#3a4257;border-radius:10px;overflow:hidden;margin-top:28px}
+.figs div{background:var(--slate2);padding:14px 16px}
+.figs b{display:block;font:700 30px/1.1 "Inter Tight",sans-serif;color:#fff}
+.figs span{font-size:13.5px;color:var(--onm);line-height:1.35;display:block;margin-top:4px}
+.todo{margin-top:22px;background:var(--slate2);border-left:4px solid var(--or);padding:14px 18px;border-radius:0 8px 8px 0}
+.todo p{margin:0}
+
+/* prehľad bodov */
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:20px}
+.pt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg);text-decoration:none;color:inherit}
+.pt:hover{border-color:var(--or)}
+.pt .id{flex:none;font:700 15px "Inter Tight",sans-serif;width:34px;color:var(--ord)}
+.pt .t{font-size:14.5px;line-height:1.4}
+.pt .s{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:10px}
+.s.done{background:var(--okbg);color:var(--ok)}
+.s.draft{background:var(--orbg);color:var(--ord)}
+
+/* kapitoly */
+.chap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:900px){.chap{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font:600 14px Inter,sans-serif;color:var(--ord);margin-bottom:8px}
+.dark .tag{color:var(--or)}
+ul.tight{padding-left:1.2em;margin:0 0 1em}
+ul.tight li{margin:.25em 0}
+.why{background:var(--orbg);border-radius:8px;padding:14px 18px;margin:16px 0}
+.why p:last-child{margin-bottom:0}
+
+/* tabuľky */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:13.5px;color:var(--mut)}
+tr.pick td{background:var(--orbg)}
+tr.pick td:first-child{font-weight:600}
+.verdict{font-weight:600;white-space:nowrap}
+.v-yes{color:var(--ok)}.v-no{color:var(--bad)}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}}
+
+/* pred / po */
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:22px 0 8px}
+.ba.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figure button{all:unset;cursor:zoom-in;display:block;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#1a1f29}
+figure button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.dark figure button{border-color:#3a4257}
+figcaption{font-size:14px;line-height:1.45;margin-top:8px;color:var(--mut)}
+.dark figcaption{color:var(--onm)}
+figcaption b{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:10px;margin-right:6px;color:#fff;background:#6b7385}
+figcaption b.po{background:var(--or);color:#1b1206}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:900px){.gal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.gal{grid-template-columns:minmax(0,1fr)}}
+
+/* postup */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:20px 0;counter-reset:s}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{position:relative;padding:14px 16px 14px 16px;border-top:4px solid var(--or);background:var(--bg);border-right:1px solid var(--line)}
+.dark .steps div{background:var(--slate2);border-right-color:#3a4257}
+.steps div::before{counter-increment:s;content:counter(s);font:700 26px "Inter Tight",sans-serif;color:var(--or);display:block;margin-bottom:4px}
+.steps b{display:block;font-size:15px;margin-bottom:4px}
+.steps span{font-size:14px;line-height:1.45;display:block}
+.dark .steps span{color:var(--onm)}
+
+.try{border:1px dashed var(--or);border-radius:8px;padding:12px 16px;margin-top:18px;font-size:15px}
+.try p{margin:0}
+.cols{columns:2 340px;column-gap:40px}
+.cols>*{break-inside:avoid}
+.q{counter-reset:q;list-style:none;padding:0;margin:0}
+.q li{counter-increment:q;padding:14px 0 14px 46px;border-bottom:1px solid var(--line);position:relative}
+.q li::before{content:counter(q);position:absolute;left:0;top:12px;width:32px;height:32px;border-radius:50%;background:var(--or);color:#1b1206;font:700 15px/32px "Inter Tight",sans-serif;text-align:center}
+.q b{display:block;margin-bottom:2px}
+.sev{font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap;background:var(--soft)}
+.sev.hi{background:#fde3e0;color:#a1170c}
+.sev.mid{background:var(--orbg);color:var(--ord)}
+:root[data-theme=dark] .sev.hi{background:#3a1714;color:#ff9a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sev.hi{background:#3a1714;color:#ff9a90}}
+.fixed{font-size:12.5px;font-weight:600;color:var(--ok)}
+footer{font-size:14px}
+
+/* zväčšenie */
+dialog{border:0;padding:0;background:transparent;max-width:min(96vw,1800px);max-height:94vh}
+dialog::backdrop{background:rgba(8,10,14,.88)}
+dialog img{max-width:min(96vw,1800px);max-height:86vh;width:auto;height:auto;border-radius:6px}
+dialog p{color:#e8ebf1;margin:8px 0 0;font-size:15px;max-width:none}
+dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font:600 22px/44px Inter,sans-serif;cursor:pointer}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="top" aria-label="Kapitoly">
+  <div class="wrap">
+    <span class="brand">my<b>STOCK</b> Studio</span>
+    <div class="scroll">
+      <a href="#uvod">Úvod</a>
+      <a href="#body">Prehľad</a>
+      <a href="#komentare">A · Komentáre</a>
+      <a href="#prehladnost">B · Prehľadnosť</a>
+      <a href="#zmeny">C · Zmeny</a>
+      <a href="#simulacia">D · Simulácia</a>
+      <a href="#skill">E · Skill</a>
+      <a href="#konkurencia">Iné nástroje</a>
+      <a href="#zistenia">Zistenia</a>
+      <a href="#otazky">Otázky</a>
+      <a href="#technika">Technika</a>
+    </div>
+    <span class="keys">← → kapitoly</span>
+  </div>
+</nav>
+
+<!-- ÚVOD -->
+<section id="uvod" class="band dark">
+  <div class="wrap hero">
+    <div>
+      <span class="tag">Porada 23. 11. 2026 · zápis KV-R16733 · úloha KV-A71004</span>
+      <h1>15 zo 17 námetov funguje v prototype, bez zmeny výstupu pre server</h1>
+      <p class="lead">Komentáre analytika a zákazníka sa už neprepisujú, zmeny oproti odsúhlasenej verzii sú farebne vyznačené a simulácia vie skontrolovať EAN aj zvoliť vetvu podľa zadanej hodnoty.</p>
+      <div class="figs">
+        <div><b>15 / 17</b><span>námetov A1–D15 naprogramovaných</span></div>
+        <div><b>1 198</b><span>testov, 0 zlyhaných (54 nových)</span></div>
+        <div><b>0 B</b><span>rozdiel v XML a SQL výstupe</span></div>
+        <div><b>Obojsmerne</b><span>staré projekty v novej verzii a nové v starej</span></div>
+      </div>
+      <div class="todo"><p><b>Čo od teba potrebujem:</b> prejsť <a href="#otazky" style="color:var(--or)">8 otvorených otázok</a> (hlavne formát v3 a chyby N2/N3) a rozhodnúť, čo ide do výroby a v akom poradí.</p></div>
+    </div>
+    <figure>
+      <button type="button" data-full="img/po-a-zakaznik-vlakno.webp" aria-label="Zväčšiť snímku"><img src="img/po-a-zakaznik-vlakno.webp" alt="Exportovaná simulácia: vpravo diskusia k oknu s komentárom analytika a odpoveďou zákazníka" width="1800" height="1075"></button>
+      <figcaption>Exportovaná simulácia u zákazníka: poznámka analytika je len na čítanie, pod ňou vlákno s menami, časom a stavom.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- PREHĽAD -->
+<section id="body" class="band">
+  <div class="wrap">
+    <h2>Všetky body zo zápisu a ich stav</h2>
+    <p class="mut">Body 1–9 zápisu boli vyriešené už na porade. Tu sú námety A–E. Kliknutím prejdeš na kapitolu.</p>
+    <div class="pts" id="pts"></div>
+  </div>
+</section>
+
+<!-- A -->
+<section id="komentare" class="band alt">
+  <div class="wrap">
+    <span class="tag">A1–A6 · Komentáre v simulácii</span>
+    <h2>Komentár zákazníka už neprepíše popis analytika</h2>
+    <div class="chap">
+      <div>
+        <h3 style="margin-top:0">Problém</h3>
+        <p>Obrazovka mala jediné textové pole <code>comment</code>. Analytik doň písal popis okna a ten istý text sa v simulácii ponúkal zákazníkovi na úpravu. Zákazník tak popis prepísal a nebolo vidieť, kto čo napísal ani kedy. Pole bolo pod telefónom, takže pri dlhšom texte zmizlo z obrazovky.</p>
+        <h3>Riešenie</h3>
+        <ul class="tight">
+          <li><b>A2:</b> <code>comment</code> zostáva ako <i>Poznámka analytika k oknu</i> (v PDF, na karte diagramu), v simulácii len na čítanie. Diskusia je nový zoznam <code>comments[]</code>, každý záznam má rolu analytik alebo zákazník a strany si záznamy nemôžu prepísať ani zmazať.</li>
+          <li><b>A1, A3:</b> podpis menom (zapamätá sa v prehliadači, nie je to prihlásenie) a čas pri každom komentári.</li>
+          <li><b>A4:</b> panel diskusie je v pravom stĺpci, šírka sa dá ťahať.</li>
+          <li><b>A5:</b> vlákna s odpoveďami, filtre Všetko / Otvorené / podľa strany a odznak s počtom otvorených pri každom okne (zoznam aj diagram).</li>
+          <li><b>A6:</b> Vyriešiť / Znovu otvoriť, s menom a časom. Vyriešené sa dajú skryť.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Porovnané možnosti</h3>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Možnosť</th><th>Plus</th><th>Mínus</th></tr></thead>
+          <tbody>
+            <tr><td>Jedno pole + meno autora na začiatku</td><td>takmer bez práce</td><td>prepisovanie zostáva, bez stavu a času</td></tr>
+            <tr><td>Dve polia: analytik a zákazník</td><td>jednoduché, oddelené</td><td>žiadne vlákna, jeden text na stranu</td></tr>
+            <tr class="pick"><td>Vlákna <code>comments[]</code> + stabilné ID okna</td><td>ako Word a Figma, zlúčenie bez straty</td><td>nový formát projektu (v3)</td></tr>
+            <tr><td>Server so živými komentármi</td><td>bez posielania súborov</td><td>backend, účty, GDPR; nástroj je dnes statický</td></tr>
+          </tbody>
+        </table></div>
+        <div class="why"><p><b>Prečo vlákna:</b> zákazník aj tak vracia súbor. Keď má každé okno stabilné <code>uid</code> a každý komentár vlastné <code>id</code>, import vie súbory zlúčiť bez prepisovania: nové pribudne, pri stave vyhrá novší. Opakovaný import nič nezdvojí. Starý súbor zo simulácie bez týchto polí sa naimportuje tiež, jeho text sa uloží ako komentár zákazníka.</p></div>
+      </div>
+    </div>
+
+    <div class="ba">
+      <figure><button type="button" data-full="img/pred-simulacia.webp" aria-label="Zväčšiť"><img src="img/pred-simulacia.webp" alt="Pôvodná simulácia s jedným poľom komentára pod telefónom" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b>Pred</b>Pole pod telefónom. Zákazník tu prepisuje popis, ktorý napísal analytik.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-a-zakaznik-vyriesene.webp" aria-label="Zväčšiť"><img src="img/po-a-zakaznik-vyriesene.webp" alt="Nová simulácia: poznámka analytika, vyriešené vlákno a nový komentár zákazníka" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Poznámka analytika zvlášť, vlákna s menom, časom a stavom „Vyriešené“.</figcaption></figure>
+      <figure><button type="button" data-full="img/pred-editor.webp" aria-label="Zväčšiť"><img src="img/pred-editor.webp" alt="Pôvodný editor: pole Komentár k obrazovce" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b>Pred</b>V editore jedno pole „Komentář k obrazovce“.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-a-editor-vlakno.webp" aria-label="Zväčšiť"><img src="img/po-a-editor-vlakno.webp" alt="Nový editor: poznámka analytika a diskusia k oknu v pravom paneli" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Editor ukazuje to isté vlákno. Po importe hlási „nové 3, aktualizované 1“.</figcaption></figure>
+    </div>
+
+    <h3>Cesta pripomienok</h3>
+    <div class="steps">
+      <div><b>Analytik</b><span>napíše otázky k oknám a exportuje simuláciu (HTML).</span></div>
+      <div><b>Zákazník</b><span>otvorí súbor, podpíše sa, odpovedá, pridáva a rieši pripomienky.</span></div>
+      <div><b>Ochrana</b><span>rozpísané sa drží v prehliadači; pri zatvorení okna príde varovanie.</span></div>
+      <div><b>Odoslanie</b><span>tlačidlo „Odeslat připomínky“ stiahne projekt, zákazník ho pošle e-mailom.</span></div>
+      <div><b>Zlúčenie</b><span>Import → „Importovat připomínky ze simulace“: nič sa neprepíše.</span></div>
+    </div>
+    <div class="try"><p><b>Vyskúšaj:</b> <code>demo/vratky-simulace.html</code> otvor ako zákazník, potom v Studiu otvor <code>demo/vratky-analytik.yaml</code> a naimportuj <code>demo/vratky-od-zakaznika.yaml</code>.</p></div>
+  </div>
+</section>
+
+<!-- B -->
+<section id="prehladnost" class="band">
+  <div class="wrap">
+    <span class="tag">B7–B10 · Prehľadnosť a názvy</span>
+    <h2>Práca so súborom je v jednom menu Projekt vľavo, ako vo Worde</h2>
+    <div class="chap">
+      <div>
+        <p>Šesť samostatných tlačidiel vpravo (Nový, Uložiť, Uložiť ako, Stiahnuť, Načítať, Posledné) zaberalo lištu a „Stáhnout projekt“ a „Načíst projekt“ sa plietli. Teraz:</p>
+        <ul class="tight">
+          <li><b>B8:</b> menu <i>Projekt</i> úplne vľavo s oddielmi Súbor, Uloženie, Pripomienkové konanie. Vedľa neho názov súboru a stav uložené / neuložené zmeny. Pribudla skratka Ctrl+O.</li>
+          <li><b>B7:</b> „Načíst projekt“ → <i>Otevřít projekt…</i>, „Stáhnout projekt“ → <i>Stáhnout kopii projektu (.yaml)</i>. V simulácii pre zákazníka je jediné tlačidlo <i>Odeslat připomínky (stáhnout soubor)</i>.</li>
+          <li><b>B10:</b> <i>Nový projekt…</i> otvorí jeden dialóg: názov a výber Prázdny / Zo šablóny / Z Mermaid / Z TA SQL logu / Z HTML logu / Otvoriť existujúci. Varovanie o neuložených zmenách je priamo v ňom.</li>
+          <li><b>B9:</b> prepínač Na výšku / Na šírku je nad telefónom, nielen ako rozbaľovacie pole v druhom riadku lišty. Obe ovládania sú zosúladené.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Možnosť</th><th>Plus</th><th>Mínus</th></tr></thead>
+          <tbody>
+            <tr><td>Ponechať tlačidlá, len premenovať</td><td>žiadne preučenie</td><td>lišta zostáva preplnená</td></tr>
+            <tr class="pick"><td>Menu Projekt vľavo (vzor Office „Súbor“)</td><td>známy vzor, miesto na lište, oddiely</td><td>o jeden klik viac pri Uložiť (zostáva Ctrl+S)</td></tr>
+            <tr><td>Pás s kartami (ribbon)</td><td>všetko viditeľné</td><td>pre 7 akcií zbytočne veľký</td></tr>
+          </tbody>
+        </table></div>
+        <div class="why"><p><b>Texty zostávajú v češtine</b> – je to jazyk nástroja. Menili sa len názvy, ktoré zápis označil ako mätúce.</p></div>
+      </div>
+    </div>
+    <div class="ba">
+      <figure><button type="button" data-full="img/pred-toolbar.webp" aria-label="Zväčšiť"><img src="img/pred-lista.webp" alt="Pôvodná lišta so šiestimi tlačidlami projektu vpravo" loading="lazy" width="1800" height="110"></button>
+        <figcaption><b>Pred</b>Šesť tlačidiel projektu vpravo, „Stáhnout“ vedľa „Načíst“.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-b-menu-projekt.webp" aria-label="Zväčšiť"><img src="img/po-lista.webp" alt="Nové menu Projekt vľavo s oddielmi" loading="lazy" width="1800" height="360"></button>
+        <figcaption><b class="po">Po</b>Menu Projekt vľavo, stav uloženia vedľa neho.</figcaption></figure>
+    </div>
+    <div class="ba">
+      <figure><button type="button" data-full="img/po-b-novy-projekt.webp" aria-label="Zväčšiť"><img src="img/po-b-novy-projekt.webp" alt="Dialóg Nový projekt s výberom spôsobu založenia" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>B10: jeden dialóg Nový projekt namiesto hľadania v menu Import.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-b-orientacia.webp" aria-label="Zväčšiť"><img src="img/po-b-orientacia.webp" alt="Prepínač orientácie nad telefónom, obrazovka na šírku" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>B9: prepínač Na výšku / Na šírku nad zariadením. Pre Screen 200 je zablokovaný (vždy na šírku).</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- C -->
+<section id="zmeny" class="band dark">
+  <div class="wrap">
+    <span class="tag">C11–C12 · Zvýraznenie zmien</span>
+    <h2>Nové okná sú zelené, zmenené oranžové, oproti poslednej odsúhlasenej verzii</h2>
+    <div class="chap">
+      <div>
+        <p><b>C11:</b> každé okno má stav <i>nové</i>, <i>zmenené</i> alebo <i>bez zmeny</i>. Vidno ho v zozname obrazoviek (editor aj simulácia), na kartách diagramu a v PDF. Legenda s počtami a prepínač „Zvýrazniť zmeny“ je v diagrame aj v simulácii, takže ho uvidí aj zákazník.</p>
+        <p><b>C12:</b> <i>Projekt → Přijmout verzi a začít nové kolo…</i> uloží aktuálny stav ako odsúhlasenú verziu s označením. Zvýraznenie sa tým vynuluje a vyriešené pripomienky sa voliteľne archivujú (z projektu nezmiznú). Krok sa dá vrátiť cez Undo.</p>
+        <p class="mut">Pred prvým prijatím sa stav určí podľa pôvodu: naimportované okná sú „bez zmeny“, ručne pridané alebo zo šablóny „nové“.</p>
+      </div>
+      <div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Ako zistiť zmenu</th><th>Plus</th><th>Mínus</th></tr></thead>
+          <tbody>
+            <tr><td>Príznak „upravené“ pri editácii</td><td>lacné</td><td>úprava a jej vrátenie nechá príznak</td></tr>
+            <tr class="pick"><td>Odtlačok obsahu oproti prijatej verzii</td><td>presné, prežije undo aj import</td><td>ukáže <i>že</i> sa zmenilo, nie <i>čo</i></td></tr>
+            <tr><td>Plné porovnanie prvkov (diff)</td><td>ukáže konkrétnu vlastnosť</td><td>veľa práce, vhodný ďalší krok</td></tr>
+          </tbody>
+        </table></div>
+        <div class="why" style="background:var(--slate2)"><p><b>Odtlačok</b> je normalizované XML okna + názov, text k prečítaniu a orientácia. Komentáre, pozícia v diagrame ani špendlík štartu nie sú zmena návrhu.</p></div>
+      </div>
+    </div>
+    <div class="ba">
+      <figure><button type="button" data-full="img/pred-diagram.webp" aria-label="Zväčšiť"><img src="img/pred-diagram.webp" alt="Pôvodný diagram bez vyznačenia zmien" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b>Pred</b>Diagram nevie, čo je nové. Analytik to musí opisovať do e-mailu.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-c-diagram.webp" aria-label="Zväčšiť"><img src="img/po-c-diagram.webp" alt="Nový diagram s legendou Nové 1, Zmenené 1 oproti verzii 1" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Po prijatí verzie 1 a úprave: „Nové 1, Změněné 1 oproti: Verze 1“.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-c-prijat-verziu.webp" aria-label="Zväčšiť"><img src="img/po-c-prijat-verziu.webp" alt="Dialóg Přijmout verzi a začít nové kolo" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>C12: súhrn pred prijatím, označenie verzie, archív vyriešených.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-c-zoznam-editor.webp" aria-label="Zväčšiť"><img src="img/po-c-zoznam-editor.webp" alt="Zoznam obrazoviek s pásikom ZMĚNĚNO a NOVÉ" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Zoznam obrazoviek: pásik a štítok pri zmenenom a novom okne.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- D -->
+<section id="simulacia" class="band">
+  <div class="wrap">
+    <span class="tag">D13–D15 · Simulácia</span>
+    <h2>Simulácia skontroluje zadanú hodnotu a podľa nej zvolí cestu</h2>
+    <div class="chap">
+      <div>
+        <ul class="tight">
+          <li><b>Vstupné polia</b> sú v simulácii skutočne editovateľné (predvyplnené ukážkovou hodnotou). Enter funguje ako sken a potvrdí OK.</li>
+          <li><b>D14:</b> pri poli sa nastaví <i>Simulace – validace vstupu</i>: pravidlo a hláška, napr. „je platný EAN (8/13)“ → „Zadali jste špatný EAN“. Pri chybe sa na telefóne ukáže dialóg a okno sa nezmení. Tlačidlo Zpět nevaliduje.</li>
+          <li><b>D13:</b> šípka dostane <i>Podmínku pro simulaci</i>: pole, operátor, hodnota. Simulácia ide prvou šípkou, ktorej podmienka platí, inak šípkou bez podmienky (výchozia cesta). Rozhodovací uzol vyhodnotí hodnoty zadané skôr a ukáže, kadiaľ ide.</li>
+          <li><b>D15:</b> podmienka môže byť aj na <i>vybraný riadok zoznamu</i>, napr. <code>řádek.Stav = Poškozeno</code> → reklamácia, ostatné riadky idú výchozou cestou.</li>
+        </ul>
+        <p class="mut">Operátory: rovná sa, nerovná sa, obsahuje, začína, regulárny výraz, platný EAN, číslo, prázdne, neprázdne. Podmienky sa ukážu aj na šípke v diagrame a v tabuľke prechodov v PDF. Do XML ani SQL pre server nejdú.</p>
+      </div>
+      <div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Ako zapísať podmienku</th><th>Plus</th><th>Mínus</th></tr></thead>
+          <tbody>
+            <tr><td>Voľný výrazový jazyk (Axure, Figma)</td><td>čokoľvek</td><td>pre analytika programovanie, ťažko čitateľné</td></tr>
+            <tr class="pick"><td>Pravidlo: pole alebo stĺpec + operátor + hodnota</td><td>výber z ponuky, čitateľné aj v PDF</td><td>jedna podmienka na šípku (A a B cez rozhodovací uzol)</td></tr>
+            <tr><td>Napojenie na skutočnú DB / procedúry</td><td>realita</td><td>backend a prístup k DB zákazníka</td></tr>
+          </tbody>
+        </table></div>
+        <div class="why"><p><b>Projekty bez podmienok sa správajú presne ako predtým:</b> keď na tlačidle nie je žiadne pravidlo, jedna šípka sa prejde a viac šípok otvorí doterajší výber cesty.</p></div>
+      </div>
+    </div>
+    <div class="ba">
+      <figure><button type="button" data-full="img/pred-hrana.webp" aria-label="Zväčšiť"><img src="img/pred-hrana.webp" alt="Pôvodná editácia šípky len so slovnou podmienkou" loading="lazy" width="1800" height="1250"></button>
+        <figcaption><b>Pred</b>Podmienka šípky bola len slovný text, simulácia ju ignorovala.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-d-hrana-riadok.webp" aria-label="Zväčšiť"><img src="img/po-d-hrana-riadok.webp" alt="Nová editácia šípky s podmienkou pre simuláciu: vybraný riadok Stav rovná sa Poškozeno" loading="lazy" width="1800" height="1250"></button>
+        <figcaption><b class="po">Po</b>Slovný popis zostáva, pribudla podmienka pre simuláciu.</figcaption></figure>
+    </div>
+    <div class="gal">
+      <figure><button type="button" data-full="img/po-d-validacia.webp" aria-label="Zväčšiť"><img src="img/po-d-validacia.webp" alt="Panel vlastností poľa s pravidlami validácie" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>D14: pravidlá validácie poľa EAN v paneli vlastností.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-d-chyba-ean.webp" aria-label="Zväčšiť"><img src="img/po-d-chyba-ean.webp" alt="Simulácia: chybový dialóg Zadali jste špatný EAN" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Zlý EAN: hláška na telefóne, pole červené, okno sa nezmení.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-d-uzol-vyhodnotenie.webp" aria-label="Zväčšiť"><img src="img/po-d-uzol-vyhodnotenie.webp" alt="Rozhodovací uzol Stav OK vyhodnotený na vetvu ne" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Rozhodovací uzol: pri „POŠK“ ide výchozou vetvou na reklamáciu.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-d-riadok-vyber.webp" aria-label="Zväčšiť"><img src="img/po-d-riadok-vyber.webp" alt="Zoznam vratiek s vybraným riadkom" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>D15: riadok so stavom „Poškozeno“ vedie inam než ostatné.</figcaption></figure>
+      <figure><button type="button" data-full="img/pred-validacia.webp" aria-label="Zväčšiť"><img src="img/pred-validacia.webp" alt="Pôvodný panel vlastností poľa bez validácie" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b>Pred</b>Pole malo len ukážkovú hodnotu, žiadnu kontrolu.</figcaption></figure>
+      <figure><button type="button" data-full="img/po-d-hrana-uzol.webp" aria-label="Zväčšiť"><img src="img/po-d-hrana-uzol.webp" alt="Diagram so šípkou z rozhodovacieho uzla s podmienkou" loading="lazy" width="1800" height="1075"></button>
+        <figcaption><b class="po">Po</b>Šípka z uzla „Stav OK?“ s podmienkou na pole z okna Kontrola stavu.</figcaption></figure>
+    </div>
+    <div class="try"><p><b>Overené v simulácii ukážky:</b> zlý EAN → hláška a zostane sa; správny EAN → ďalej; riadok „Poškozeno“ → reklamácia; stav OK → lokácia, iný → reklamácia; zlá lokácia → „Lokace musí mít tvar A01-03“; Zpět bez kontroly.</p></div>
+  </div>
+</section>
+
+<!-- E -->
+<section id="skill" class="band alt">
+  <div class="wrap chap">
+    <div>
+      <span class="tag">E16–E17 · Skill na generovanie procesov</span>
+      <h2>Návrh skillu vyrobí projekt, ktorý Studio rovno otvorí</h2>
+      <p><b>E16</b> je pripravený ako návrh <code>docs/skill-mystock-studio/SKILL.md</code>. Z popisu procesu (napr. „vratky“) Claude navrhne obrazovky, vetvenie, validácie a otázky na zákazníka a vytvorí súbor <code>.yaml</code> vo formáte v3. Vzorovým výstupom je ukážka <code>demo/vratky-ukazka.yaml</code> (7 okien, rozhodovací uzol, zoznam, EAN).</p>
+      <p>Pri overovaní som zistil, že parser Studia nepozná skrátený YAML zápis <code>{ a: 1 }</code> ani komentáre <code>#</code> za hodnotou. Načíta ich ako text. Skill to preto výslovne zakazuje a vzor je overený priamo parserom Studia.</p>
+      <p><b>E17</b> (rozcestník skillov) je len odporúčanie: skill zaradiť až po vyskúšaní na jednej reálnej zákazke a určiť správcu (Mucha, Varga).</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Čo skill robí a čo nie</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Robí</th><th>Nerobí</th></tr></thead>
+        <tbody>
+          <tr><td>okná podľa vzorov šablón (zoznam, vstup, info)</td><td>SQL procedúry a XML pre server</td></tr>
+          <tr><td>šípky Zpět, vetvy s podmienkou, výchozie cesty</td><td>špeciálne typy 160, 170/175, 200 bez zadania</td></tr>
+          <tr><td>validácie EAN, čísla, tvaru lokácie</td><td>skutočné dáta zákazníka v ukážkach</td></tr>
+          <tr><td>otvorené otázky ako komentáre analytika</td><td>vlastnosti prvkov, ktoré nepozná</td></tr>
+        </tbody>
+      </table></div>
+      <p class="mut" style="margin-top:12px">Kontrolný zoznam v skille: súbor sa otvorí bez chyby, unikátne kódy, simulácia prejde hlavnou cestou, každé tlačidlo má najviac jednu výchoziu šípku.</p>
+    </div>
+  </div>
+</section>
+
+<!-- KONKURENCIA -->
+<section id="konkurencia" class="band">
+  <div class="wrap">
+    <span class="tag">Analýza príbuzných nástrojov</span>
+    <h2>Priamy konkurent nie je, koncepty sme prevzali z piatich oblastí</h2>
+    <p>Návrhár RF obrazoviek s väzbou na SQL procedúry a pripomienkovaním so zákazníkom na trhu nie je. Veľké WMS majú vlastné nástroje na <i>úpravu</i> hotových obrazoviek, nie na návrh nových pred vývojom. Preto sme hľadali čiastkové riešenia rovnakých problémov.</p>
+    <div class="scroll"><table class="stack" id="tools">
+      <thead><tr><th>Nástroj</th><th>Koncept</th><th>Čo sme prevzali</th><th>Čo nie a prečo</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://help.figma.com/hc/en-us/articles/360039825314">Figma – komentáre</a></td><td>vlákna, vyriešené sa skryjú, „zobraziť vyriešené“, filter „moje vlákna“</td><td>vlákna, Vyriešiť skrýva, filtre podľa strany</td><td>piny na plátne: komentár ide k oknu, k prvku zostáva doterajšia poznámka</td></tr>
+        <tr><td><a href="https://support.microsoft.com/en-us/word/using-modern-comments-in-word">Word – moderné komentáre</a></td><td>vyriešené vlákno zostáva neaktívne, dá sa znovu otvoriť; @zmienky</td><td>Znovu otvoriť, archív namiesto mazania, panel vpravo</td><td>@zmienky a e-maily: nástroj nemá server ani účty</td></tr>
+        <tr><td><a href="https://support.google.com/docs/answer/6033474">Google Docs – návrhy</a></td><td>návrhy prijíma len editor, pomenované verzie</td><td>pomenovaná „prijatá verzia“, rozlíšenie rolí</td><td>režim návrhov priamo v makete: pri XML modeli príliš zložité</td></tr>
+        <tr><td><a href="https://help.marker.io/en/articles/6448894-website-feedback-for-guests">Marker.io</a>, <a href="https://bugherd.com/blog/website-feedback-tool/">BugHerd</a></td><td>spätná väzba od klienta bez účtu, cez odkaz alebo widget</td><td>zákazník komentuje bez účtu, podpíše sa menom</td><td>cloud: pripomienky sa vracajú súborom, bez backendu</td></tr>
+        <tr><td><a href="https://docs.axure.com/axure-rp/reference/conditional-logic">Axure RP</a></td><td>podmienky na interakciách, premenné, povinné polia</td><td>podmienka na prechode, validácia s hláškou</td><td>všeobecné premenné a výrazy: pre analytika programovanie</td></tr>
+        <tr><td><a href="https://www.justinmind.com/support/adding-conditions-to-interactions">Justinmind</a>, <a href="https://www.justinmind.com/support/data-lists/">dátové zoznamy</a></td><td>validácia formulárov podmienkami, simulované zoznamy z dát</td><td>ukážkové riadky zoznamu rozhodujú o vetve (D15)</td><td>správa „data masters“: stačia ukážkové riadky okna</td></tr>
+        <tr><td><a href="https://help.figma.com/hc/en-us/articles/14506587589399">Figma – premenné v prototypoch</a></td><td>if / else, bez else-if; záleží na poradí</td><td>jednoznačné pravidlo: prvá splnená šípka, inak výchozia</td><td>reťazenie výrazov</td></tr>
+        <tr><td><a href="https://bpmn.io/blog/posts/2023-the-case-for-bpmn-token-simulation">bpmn-js Token Simulation</a></td><td>token prechádza modelom, brány vyberajú cestu</td><td>rozhodovací uzol ukáže, ktorú vetvu vyhodnotil</td><td>animácia tokenu po diagrame: ďalší krok</td></tr>
+        <tr><td><a href="https://www.figma.com/blog/dev-mode-ga/">Figma Dev Mode</a></td><td>„Ready for dev“, porovnanie zmien od posledného pohľadu</td><td>stav nové / zmenené oproti odsúhlasenej verzii</td><td>vizuálny diff vlastností: ďalší krok</td></tr>
+        <tr><td><a href="https://help.lucid.co/hc/en-us/articles/14564198976532">Lucidchart</a>, <a href="https://drawio.com/doc/faq/google-drive-revision-history">draw.io</a></td><td>porovnanie dvoch revízií (Lucid); draw.io len história</td><td>jedna referenčná verzia namiesto ľubovoľných dvoch</td><td>výber ľubovoľných dvoch verzií: zbytočne zložité</td></tr>
+        <tr><td><a href="https://community.sap.com/t5/supply-chain-management-blog-posts-by-sap/sap-ewm-rfui-screen-using-ewm-mobgui-service-personalize-with-sap-screen/ba-p/13543880">SAP Screen Personas pre EWM RF</a></td><td>úprava hotových RF obrazoviek, skripty skrývajú polia</td><td>potvrdenie smeru: RF obrazovky sa navrhujú vizuálne</td><td>Personas upravuje bežiaci systém, Studio navrhuje pred vývojom</td></tr>
+        <tr><td><a href="https://docs.oracle.com/en/cloud/saas/warehouse-management/25c/owmma/redwood-mobile-wms.html">Oracle WMS Cloud – Redwood Mobile</a></td><td>rovnaké parametre obrazoviek pre znakové RF aj nové UI</td><td>jeden model okna, XML/SQL ako jediný výstup; nové polia len v projekte</td><td>–</td></tr>
+        <tr><td><a href="https://powerapps.microsoft.com/tutorials/function-ismatch/">Power Apps – IsMatch</a></td><td>kontrola vstupu regulárnym výrazom a chybová notifikácia</td><td>operátor „regulárny výraz“, hláška od analytika</td><td>vzorce v jazyku Power Fx</td></tr>
+      </tbody>
+    </table></div>
+    <p class="mut" style="margin-top:12px">Zdroje overené vyhľadávaním v decembri 2026. Manhattan Associates sa nepodarilo podložiť verejnou dokumentáciou, preto v tabuľke nie je.</p>
+  </div>
+</section>
+
+<!-- ZISTENIA -->
+<section id="zistenia" class="band alt">
+  <div class="wrap">
+    <span class="tag">Zistenia z hĺbkovej analýzy pôvodného kódu</span>
+    <h2>Dve chyby pri SQL importe menia procedúry potichu</h2>
+    <p>Pri analýze (dokument <code>docs/ANALYZA-FUNKCIONALITY.md</code>) som našiel tieto problémy. Nie sú súčasťou zápisu, preto som ich neopravoval. Výnimkou sú N9 a N12, ktoré priamo súvisia s bodmi A a D.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>#</th><th>Závažnosť</th><th>Zistenie</th></tr></thead>
+      <tbody id="find"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- OTÁZKY -->
+<section id="otazky" class="band">
+  <div class="wrap">
+    <span class="tag">Na konzultáciu s Ondruchom a Feichtingerom</span>
+    <h2>Osem rozhodnutí pred nasadením do výroby</h2>
+    <ol class="q cols">
+      <li><b>Formát projektu v3</b>Majú sa <code>uid</code>, <code>comments</code>, <code>simRule</code> a <code>simValidation</code> stať oficiálnou súčasťou formátu? Pôvodná verzia súbor v3 otvorí a polia zachová (overené).</li>
+      <li><b>Chyby N2 a N3</b>Opraviť pred nasadením? SQL import a export dnes potichu mení text a premenné procedúr.</li>
+      <li><b>Validácie → vývoj</b>Generovať z <code>simValidation</code> kostru kontroly do SQL procedúry, alebo ich nechať ako zadanie v PDF?</li>
+      <li><b>Vzhľad chybovej hlášky</b>Simulácia ukazuje dialóg v štýle Androidu. Zodpovedá to tomu, ako hlášku zobrazuje skutočný klient?</li>
+      <li><b>Ďalšie roly</b>Stačia dve (analytik v editore, zákazník v exporte), alebo treba aj interného recenzenta, napr. vývojára?</li>
+      <li><b>Kto prijíma verziu</b>Kto a kedy spúšťa „Přijmout verzi“ a kde sa projekty držia: repozitár zákaziek, alebo zdieľaný disk?</li>
+      <li><b>Nasadenie</b>Postup vydania: pregenerovanie <code>sim-bundle.js</code> (riziko N10) a zálohovanie pôvodnej verzie na K:.</li>
+      <li><b>Skill E16</b>Kde ho spravovať, kto je vlastník a na ktorej zákazke ho prvýkrát vyskúšať?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- TECHNIKA -->
+<section id="technika" class="band dark">
+  <div class="wrap chap">
+    <div>
+      <span class="tag">Technické poznámky</span>
+      <h2>Všetko je v lokálnej kópii, originál na K: je nedotknutý</h2>
+      <ul class="tight">
+        <li>Práca prebehla len v <code>C:\claude\mystock-studio</code>, vetva <code>namety-kv-r16733</code>, 3 lokálne commity, bez pushu.</li>
+        <li>Originál na K: (Aktuální verze): 286 súborov, odtlačky SHA-256 pred a po práci sú zhodné, 0 zmenených, 0 nových.</li>
+        <li>Nové súbory: <code>js/review.js</code> (čisté funkcie: uid, komentáre, zlúčenie, odtlačky, pravidlá) a <code>js/review-ui.js</code> (panel diskusie, odznaky, legenda, prijatie verzie).</li>
+        <li>Upravené: <code>index.html</code>, <code>app.js</code>, <code>canvas.js</code>, <code>diagram.js</code>, <code>import-export.js</code>, <code>pdf-export.js</code>, <code>property-panel.js</code>, <code>screen-manager.js</code>, <code>simulation.js</code>, <code>templates.js</code>, <code>tests.js</code>, pregenerovaný <code>sim-bundle.js</code>.</li>
+        <li>Komentáre prežijú Undo/Redo, úpravu v paneli XML/SQL, použitie šablóny aj duplikovanie (kópia dostane nové <code>uid</code> a prázdnu diskusiu).</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Overenie</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Kontrola</th><th>Výsledok</th></tr></thead>
+        <tbody>
+          <tr><td>Automatické testy</td><td class="verdict v-yes">1 198 OK, 0 zlyhaných</td></tr>
+          <tr><td>XML a SQL výstup, pôvodná vs. nová verzia (7 okien)</td><td class="verdict v-yes">bajtovo zhodný</td></tr>
+          <tr><td>Súbor v3 otvorený v pôvodnej verzii</td><td class="verdict v-yes">bez chyby</td></tr>
+          <tr><td>Starý projekt otvorený v novej verzii</td><td class="verdict v-yes">bez chyby, doplní uid</td></tr>
+          <tr><td>Analytik → simulácia → zákazník → import</td><td class="verdict v-yes">nové 3, aktual. 1, bez duplicít</td></tr>
+          <tr><td>Simulačný balík vs. zdroje</td><td class="verdict v-yes">aktuálny (34 súborov)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="try" style="margin-top:16px"><p><b>Spustenie:</b> <code>python -m http.server 8766 --directory C:\claude\mystock-studio</code>, otvoriť <code>http://127.0.0.1:8766</code>, potom Projekt → Otevřít projekt → <code>prezentacia/demo/vratky-ukazka.yaml</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:24px">
+  <div class="wrap mut">Snímky sú z lokálnej kópie s ukážkovým projektom „Vratky“. Doklady, zákazníci a mená v ukážke sú vymyslené. Vypracované k úlohe KV-A71004, december 2026.</div>
+</footer>
+
+<dialog id="zoom" aria-label="Zväčšená snímka">
+  <button type="button" class="x" id="zx" aria-label="Zavrieť">×</button>
+  <img id="zi" alt="">
+  <p id="zc"></p>
+</dialog>
+
+<script>
+{
+  const pts = [
+    ['A1','Podpis autora komentára','done','komentare'],
+    ['A2','Analytik a zákazník oddelene, bez prepisovania','done','komentare'],
+    ['A3','Dátum a čas pri komentári','done','komentare'],
+    ['A4','Panel komentárov v pravom stĺpci','done','komentare'],
+    ['A5','Vlákna a počet pri každom okne','done','komentare'],
+    ['A6','Stav „vyriešené“','done','komentare'],
+    ['B7','Jasné názvy namiesto Stáhnout / Načíst','done','prehladnost'],
+    ['B8','Práca s projektom vľavo ako vo Worde','done','prehladnost'],
+    ['B9','Viditeľný prepínač orientácie','done','prehladnost'],
+    ['B10','Jedno tlačidlo Nový projekt s výberom','done','prehladnost'],
+    ['C11','Farebne nové a zmenené okná','done','zmeny'],
+    ['C12','Prijať verziu a začať nové kolo','done','zmeny'],
+    ['D13','Platné hodnoty polí a vetvenie podľa nich','done','simulacia'],
+    ['D14','Chybové hlášky v simulácii','done','simulacia'],
+    ['D15','Výber riadku zoznamu vedie inou vetvou','done','simulacia'],
+    ['E16','Spoločný skill na generovanie procesov','draft','skill'],
+    ['E17','Skill v rozcestníku skillov','draft','skill']
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('pts').innerHTML = pts.map(([id,t,s,sec]) =>
+    `<a class="pt" href="#${sec}"><span class="id">${id}</span><span class="t">${esc(t)}<br><span class="s ${s}">${s==='done'?'v prototype':(id==='E16'?'návrh':'odporúčanie')}</span></span></a>`).join('');
+
+  const find = [
+    ['N2','hi','vysoká','SQL import a následný XML export zapíše <code>Text="[object Object]"</code> pri titulkoch s SQL funkciou.',''],
+    ['N3','hi','vysoká','SQL premenné <code>@txt</code>, <code>@ean</code> sa pri spätnom exporte zmenia na text <code>\'@txt\'</code>. Procedúra potichu zmení význam.',''],
+    ['N1','mid','stredná','Šípka z aliasu nie je v simulácii klikateľná. Tlačidlo hlási „Žádný přechod“.',''],
+    ['N4','mid','overiť','Titulok zo šablón ide do SQL ako textový literál, nie ako volanie <code>yb7_fn_view_format_text</code>.',''],
+    ['N12','mid','stredná','Úprava v paneli XML/SQL nahradila celé okno a stratila názov, poznámku analytika, štart, ukážkové hodnoty a validácie.','opravené v prototype: údaje mimo XML/SQL sa prenesú'],
+    ['N9','','info','Rozhodovací uzol v simulácii neukazoval podmienky a nič sa nevyhodnocovalo.','vyriešené bodom D'],
+    ['N5','','nízka','Nový projekt má <code>%SCREENTYPE%</code> a <code>%PROCCODE%</code> namiesto hodnôt.',''],
+    ['N6','','nízka','1 144 testov beží pri každom štarte aj u používateľa, niekedy opakovane.',''],
+    ['N7','','nízka','Panel vlastností nemá BackColor, ForeColor ani Font. ViewType ponúka 3 z 5 hodnôt.',''],
+    ['N8','','nízka','YAML projektu oreže medzery na začiatku a konci textov. Nepodporuje skrátený zápis ani komentáre (dôležité pre E16).',''],
+    ['N10','','riziko','Zmena kódu bez pregenerovania <code>sim-bundle.js</code> sa do exportu nedostane a nič neupozorní.',''],
+    ['N11','','riziko','PDF, automatické rozloženie a písmo idú z CDN. Bez internetu nefungujú.','']
+  ];
+  document.getElementById('find').innerHTML = find.map(([n,c,s,t,f]) =>
+    `<tr><td><b>${n}</b></td><td><span class="sev ${c}">${s}</span></td><td>${t}${f?` <span class="fixed">· ${esc(f)}</span>`:''}</td></tr>`).join('');
+
+  /* zväčšenie snímok */
+  const dlg = document.getElementById('zoom'), zi = document.getElementById('zi'), zc = document.getElementById('zc');
+  document.addEventListener('click', e => {
+    const b = e.target.closest('figure button[data-full]');
+    if (!b) return;
+    zi.src = b.dataset.full;
+    zi.alt = b.querySelector('img').alt;
+    zc.textContent = b.closest('figure').querySelector('figcaption')?.textContent || '';
+    dlg.showModal();
+  });
+  document.getElementById('zx').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  /* kapitoly ako snímky: šípky a PageUp/PageDown */
+  const secs = [...document.querySelectorAll('main section, body > section')];
+  const links = [...document.querySelectorAll('nav.top a')];
+  const cur = () => {
+    const y = window.scrollY + 90;
+    let i = 0;
+    secs.forEach((s, k) => { if (s.offsetTop <= y) i = k; });
+    return i;
+  };
+  document.addEventListener('keydown', e => {
+    if (dlg.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+    const next = e.key === 'ArrowRight' || e.key === 'PageDown';
+    const prev = e.key === 'ArrowLeft' || e.key === 'PageUp';
+    if (!next && !prev) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(secs.length - 1, cur() + (next ? 1 : -1)));
+    secs[i].scrollIntoView({ block: 'start' });
+  });
+  const mark = () => {
+    const id = secs[cur()]?.id;
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+  };
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+}
+</script>
+</body>
+</html>

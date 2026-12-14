@@ -1,0 +1,920 @@
+version: 1
+formatVersion: 3
+exportedFrom: null
+projectName: Vratky – ukázka
+screens:
+  - procCode: dbo.DEMO_VRATKY_SEZNAM
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Vratky k příjmu', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        columns:
+          - code: Doklad
+            text: Doklad
+            width: null
+          - code: Zakaznik
+            text: Zákazník
+            width: null
+          - code: Stav
+            text: Stav
+            width: null
+        fullRowSelect: true
+        checkBoxes: false
+        allowSendNotPresentValues: false
+        imageColumnName: null
+        returnValueColumnName: null
+        columnHeaderStyle: 2
+        viewType: 1
+        numberOfVisibleColumns: 2
+        multiSelect: false
+        initialMode: null
+        sampleRows:
+          - Doklad: VR-26-0412
+            Zakaznik: Lékárna Na Rohu
+            Stav: Nepoškozeno
+          - Doklad: VR-26-0413
+            Zakaznik: Drogerie Lipno
+            Stav: Poškozeno
+          - Doklad: VR-26-0415
+            Zakaznik: Market Sever
+            Stav: Nepoškozeno
+        sampleRowCount: null
+        type: ListViewItem
+        code: ListView_1
+        text: ListView_1
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Seznam vratek
+    origin: manual
+    comment: Seznam otevřených vratek přiřazených skladníkovi. Poškozené vratky jdou rovnou na reklamaci.
+    isStartScreen: true
+    uid: scr-mxnmcf3s-wodcm8
+    comments: []
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_SEZNAM','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Vratky k příjmu'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_listview('ListView_1','1','1',NULL,NULL,'ListView_1',NULL,'1','Clickable','0','Details',NULL,NULL,'0','2')
+        + dbo.yb7_fn_column('Doklad','Doklad','Left','100','0',NULL,NULL,NULL,NULL)
+        + dbo.yb7_fn_column('Zakaznik','Zákazník','Left','100','0',NULL,NULL,NULL,NULL)
+        + dbo.yb7_fn_column('Stav','Stav','Left','100','0',NULL,NULL,NULL,NULL)
+        + '</ListView>'
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_EAN
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Naskenujte zboží', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_1
+        text: EAN
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: ""
+        textAlign: Left
+        readOnly: false
+        multiline: false
+        wordWrap: false
+        confirmEAN: false
+        selectTextOnFocus: true
+        maxLength: 50
+        checkEANOrder: 0
+        passwordChar: null
+        mask: null
+        showInList: true
+        type: TextBoxItem
+        code: Edit_text_1
+        text: ""
+        simValidation:
+          - op: notEmpty
+            value: null
+            message: Naskenujte EAN zboží
+          - op: ean
+            value: null
+            message: Zadali jste špatný EAN
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Sken EAN zboží
+    origin: manual
+    comment: Skladník naskenuje EAN vraceného zboží. Kontroluje se kontrolní číslice.
+    uid: scr-mxnmcf3s-oo2lf2
+    comments:
+      - id: c-mxnmkrqk-ws72yy
+        author: Tomáš Mucha
+        role: analyst
+        text: Prosím potvrďte, zda se skenuje EAN z obalu, nebo z dodacího listu.
+        createdAt: 2026-12-10T09:15:00.000Z
+        updatedAt: 2026-12-10T09:15:00.000Z
+        status: open
+        resolvedBy: null
+        resolvedAt: null
+        replyTo: null
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_EAN','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Naskenujte zboží'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_text('Text_1','1','1',NULL,NULL,'EAN',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_edit_text('Edit_text_1','1','1',NULL,NULL,NULL,NULL,NULL,'0','0','Left',NULL,NULL,NULL)
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_MNOZSTVI
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Vrácené množství', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_1
+        text: Množství (ks)
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: "1"
+        textAlign: Left
+        readOnly: false
+        multiline: false
+        wordWrap: false
+        confirmEAN: false
+        selectTextOnFocus: true
+        maxLength: 50
+        checkEANOrder: 0
+        passwordChar: null
+        mask: Numeric
+        showInList: true
+        type: TextBoxItem
+        code: Edit_text_1
+        text: ""
+        simValidation:
+          - op: numeric
+            value: null
+            message: Množství musí být číslo
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Zadání množství
+    origin: manual
+    uid: scr-mxnmcf3s-dm7q2f
+    comments: []
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_MNOZSTVI','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Vrácené množství'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_text('Text_1','1','1',NULL,NULL,'Množství (ks)',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_edit_text('Edit_text_1','1','1',NULL,NULL,NULL,NULL,'Numeric','0','0','Left',NULL,NULL,NULL)
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_STAV
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Stav zboží', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_1
+        text: Stav (OK / POŠK)
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: OK
+        textAlign: Left
+        readOnly: false
+        multiline: false
+        wordWrap: false
+        confirmEAN: false
+        selectTextOnFocus: true
+        maxLength: 50
+        checkEANOrder: 0
+        passwordChar: null
+        mask: null
+        showInList: true
+        type: TextBoxItem
+        code: Edit_text_1
+        text: ""
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Kontrola stavu
+    origin: manual
+    comment: Vizuální kontrola obalu. OK = zpět do prodeje, jinak reklamace.
+    uid: scr-mxnmcf3s-yri5lm
+    comments:
+      - id: c-mxnmkrqk-hun4ma
+        author: Tomáš Mucha
+        role: analyst
+        text: "Stačí dvě volby OK / POŠK, nebo chcete i „částečně poškozeno\"?"
+        createdAt: 2026-12-10T09:20:00.000Z
+        updatedAt: 2026-12-10T09:20:00.000Z
+        status: open
+        resolvedBy: null
+        resolvedAt: null
+        replyTo: null
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_STAV','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Stav zboží'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_text('Text_1','1','1',NULL,NULL,'Stav (OK / POŠK)',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_edit_text('Edit_text_1','1','1',NULL,NULL,NULL,NULL,NULL,'0','0','Left',NULL,NULL,NULL)
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_LOKACE
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Kam zboží uložit', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_1
+        text: Lokace
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: A01-03
+        textAlign: Left
+        readOnly: false
+        multiline: false
+        wordWrap: false
+        confirmEAN: false
+        selectTextOnFocus: true
+        maxLength: 50
+        checkEANOrder: 0
+        passwordChar: null
+        mask: null
+        showInList: true
+        type: TextBoxItem
+        code: Edit_text_1
+        text: ""
+        simValidation:
+          - op: regex
+            value: "^[A-Z]\\d{2}-\\d{2}$"
+            message: Lokace musí mít tvar A01-03
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Lokace naskladnění
+    origin: manual
+    uid: scr-mxnmcf3s-4ftpcf
+    comments: []
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_LOKACE','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Kam zboží uložit'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_text('Text_1','1','1',NULL,NULL,'Lokace',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_edit_text('Edit_text_1','1','1',NULL,NULL,NULL,NULL,NULL,'0','0','Left',NULL,NULL,NULL)
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_REKLAMACE
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Důvod reklamace', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        columns:
+          - code: Kod
+            text: Kód
+            width: null
+          - code: Duvod
+            text: Důvod
+            width: null
+        fullRowSelect: true
+        checkBoxes: false
+        allowSendNotPresentValues: false
+        imageColumnName: null
+        returnValueColumnName: null
+        columnHeaderStyle: 2
+        viewType: 1
+        numberOfVisibleColumns: 2
+        multiSelect: false
+        initialMode: null
+        sampleRows:
+          - Kod: R1
+            Duvod: Poškozený obal
+          - Kod: R2
+            Duvod: Prošlá expirace
+          - Kod: R3
+            Duvod: Chybí část balení
+        sampleRowCount: null
+        type: ListViewItem
+        code: ListView_1
+        text: ListView_1
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_OK
+          text: OK
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 2
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Důvod reklamace
+    origin: manual
+    uid: scr-mxnmcf3s-fbv8nz
+    comments: []
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_REKLAMACE','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Důvod reklamace'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_listview('ListView_1','1','1',NULL,NULL,'ListView_1',NULL,'1','Clickable','0','Details',NULL,NULL,'0','2')
+        + dbo.yb7_fn_column('Kod','Kód','Left','100','0',NULL,NULL,NULL,NULL)
+        + dbo.yb7_fn_column('Duvod','Důvod','Left','100','0',NULL,NULL,NULL,NULL)
+        + '</ListView>'
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_OK','1','1','0',NULL,'OK','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','2',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+  - procCode: dbo.DEMO_VRATKY_HOTOVO
+    screenType: "10"
+    extendedParameters: 0
+    uiItems:
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        textAlign: MiddleCenter
+        type: LabelItem
+        code: Text_title
+        text: dbo.yb7_fn_view_format_text('Vratka zpracována', 'H2')
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        confirmCondition: null
+        confirmMessage: null
+        type: ButtonItem
+        code: Button_1
+        text: Ano
+      - enabled: true
+        visible: true
+        focus: false
+        backColor: null
+        foreColor: null
+        font: null
+        comment: null
+        sampleValue: null
+        confirmCondition: null
+        confirmMessage: null
+        type: ButtonItem
+        code: Button_2
+        text: Ne
+    menu:
+      showSWKeyboard: false
+      rightMenuButtonCode: Button_Esc
+      menuItems:
+        - code: Button_Esc
+          text: Zpět
+          enabled: true
+          checked: true
+          isSeparator: false
+          imageCode: null
+          displayOrder: 1
+          confirmCondition: null
+          confirmMessage: null
+        - code: Button_End
+          text: Konec
+          enabled: false
+          checked: false
+          isSeparator: false
+          imageCode: null
+          displayOrder: 3
+          confirmCondition: null
+          confirmMessage: null
+    screenName: Potvrzení vratky
+    origin: manual
+    uid: scr-mxnmcf3s-fhp0d3
+    comments: []
+    sqlSyntax: |-
+        dbo.yb7_fn_ret_proc6('dbo.DEMO_VRATKY_HOTOVO','10',NULL,NULL,NULL,NULL,NULL)
+        + '<UIElements>'
+        + dbo.yb7_fn_text('Text_title','1','1',NULL,NULL,'dbo.yb7_fn_view_format_text(''Vratka zpracována'', ''H2'')',NULL,'MiddleCenter',NULL,NULL,NULL)
+        + dbo.yb7_fn_button('Button_1','1','1',NULL,NULL,'Ano',NULL,NULL,NULL,NULL)
+        + dbo.yb7_fn_button('Button_2','1','1',NULL,NULL,'Ne',NULL,NULL,NULL,NULL)
+        + '</UIElements>'
+        + dbo.yb7_fn_menu('0','Button_Esc',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_Esc','1','1','0',NULL,'Zpět','1',NULL,NULL)
+        + dbo.yb7_fn_button_menu('Button_End','0','0','0',NULL,'Konec','3',NULL,NULL)
+        + '</Menu></UIDefinition>'
+diagram:
+  positions:
+    '0':
+      x: 40
+      y: 60
+    '1':
+      x: 320
+      y: 60
+    '2':
+      x: 600
+      y: 60
+    '3':
+      x: 880
+      y: 60
+    '4':
+      x: 1240
+      y: -80
+    '5':
+      x: 1240
+      y: 300
+    '6':
+      x: 1520
+      y: 60
+  edges:
+    - from:
+        type: screen
+        id: 0
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 1
+      toPort: null
+      label: nepoškozená
+      condition: null
+    - from:
+        type: screen
+        id: 0
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 5
+      toPort: null
+      label: poškozená
+      condition: null
+      simRule:
+        kind: row
+        screenUid: scr-mxnmcf3s-wodcm8
+        itemCode: ListView_1
+        column: Stav
+        op: eq
+        value: Poškozeno
+    - from:
+        type: screen
+        id: 1
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 2
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 1
+      fromPort: Button_Esc
+      to:
+        type: screen
+        id: 0
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 2
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 3
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 2
+      fromPort: Button_Esc
+      to:
+        type: screen
+        id: 1
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 3
+      fromPort: Button_OK
+      to:
+        type: logic
+        id: logic-1
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 3
+      fromPort: Button_Esc
+      to:
+        type: screen
+        id: 2
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: logic
+        id: logic-1
+      fromPort: null
+      to:
+        type: screen
+        id: 4
+      toPort: null
+      label: ano
+      condition: null
+      simRule:
+        kind: input
+        screenUid: scr-mxnmcf3s-yri5lm
+        itemCode: Edit_text_1
+        op: eq
+        value: OK
+    - from:
+        type: logic
+        id: logic-1
+      fromPort: null
+      to:
+        type: screen
+        id: 5
+      toPort: null
+      label: ne
+      condition: null
+    - from:
+        type: screen
+        id: 4
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 6
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 4
+      fromPort: Button_Esc
+      to:
+        type: screen
+        id: 3
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 5
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 6
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 5
+      fromPort: Button_Esc
+      to:
+        type: screen
+        id: 0
+      toPort: null
+      label: null
+      condition: null
+    - from:
+        type: screen
+        id: 6
+      fromPort: Button_OK
+      to:
+        type: screen
+        id: 0
+      toPort: null
+      label: null
+      condition: null
+  logicNodes:
+    - id: logic-1
+      type: condition
+      label: Stav OK?
+      notes: Podle zadaného stavu zboží
+      color: "#f0a500"
+      x: 1060
+      y: 120
+  aliasNodes: []
+  _logicNodeCounter: 1
+  _aliasNodeCounter: 0
+review:
+  baseline: null

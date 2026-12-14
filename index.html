@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mySTOCK Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #f7fafc; }
+
+    /* ── Toolbar ── */
+    #toolbar { background: #2d3748; color: #e2e8f0; padding: 8px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    #toolbar h1 { font-size: 14px; font-weight: 700; color: #fff; }
+    #toolbar-fields { background: #141b25; color: #e2e8f0; padding: 5px 14px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; border-bottom: 1px solid #2d3748; }
+    #toolbar-fields .tf-label { color: #718096; font-size: 10px; white-space: nowrap; }
+    #toolbar-fields .tf-sep { color: #4a5568; margin: 0 4px; }
+    #toolbar-fields input { background: #1a202c; border: 1px solid #4a5568; color: #e2e8f0; border-radius: 4px; padding: 3px 8px; font-size: 11px; }
+    /* Barva okna: select laděný do toolbaru; sám se obarvuje vybranou barvou (JS) jako mini-náhled baru. */
+    #toolbar-fields select { background: #1a202c; border: 1px solid #4a5568; color: #e2e8f0; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; transition: background-color 0.12s, color 0.12s, border-color 0.12s; }
+    #toolbar-fields select option { background: #1a202c; color: #e2e8f0; font-weight: 600; }
+    /* Per-okno pole (vše krom "Projekt:"). display:contents → nemění flex layout; JS je schová v diagramu/simulaci. */
+    #tb-screen-fields { display: contents; }
+    #toolbar .spacer { flex: 1; }
+    /* === TOOLBAR BUTTON PALETTE ===
+       Base = neutral dark (#2d3748). Brand accent = orange #F38F24 for
+       primary actions (Uložit projekt + active mode). Destructive = red
+       (#c53030) only for Nový projekt. Sourced from PDA actionbar color. */
+    .btn { border: 1px solid transparent; padding: 5px 11px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; background: #2d3748; color: #e2e8f0; transition: background-color 0.12s, border-color 0.12s; }
+    .btn:hover    { background: #4a5568; }
+    .btn:disabled { opacity: 0.35; cursor: default; background: #2d3748; }
+    .btn-import   { background: #2d3748; color: #e2e8f0; border-left: 3px solid #3182ce; }
+    .btn-import:hover { background: #4a5568; }
+    .btn-copy     { background: #2d3748; color: #e2e8f0; border-left: 3px solid #3182ce; }
+    .btn-copy:hover { background: #4a5568; }
+    .btn-dl       { background: #2d3748; color: #e2e8f0; }
+    .btn-dl:hover { background: #4a5568; }
+    .btn-undo     { background: #2d3748; color: #cbd5e0; }
+    .btn-undo:hover { background: #4a5568; }
+
+    /* ── Dropdown button group ── */
+    .btn-group { position: relative; display: inline-block; }
+    .btn-group-toggle::after { content: ' ▾'; font-size: 9px; }
+    .btn-group-menu {
+      display: none; position: absolute; top: 100%; left: 0; z-index: 9999;
+      background: #2d3748; border: 1px solid #4a5568; border-radius: 4px;
+      min-width: 160px; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn-group-menu button {
+      display: block; width: 100%; text-align: left; background: transparent;
+      border: none; color: #e2e8f0; padding: 7px 12px; font-size: 11px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn-group-menu button:hover { background: #4a5568; }
+    .btn-group.open .btn-group-menu { display: block; }
+    .btn-group-section-hdr {
+      font-size: 9px; color: #a0aec0; padding: 7px 12px 3px;
+      letter-spacing: 0.06em; font-weight: 700; text-transform: uppercase;
+      border-top: 1px solid #4a5568; background: #1f2937;
+    }
+    .btn-group-section-hdr:first-child { border-top: none; }
+    .btn-group-menu button { padding-left: 22px; }
+
+    /* ── Main layout ── */
+    #main { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Screen List Panel ── */
+    #screen-list-panel {
+      width: 140px;
+      background: #111827;
+      border-right: 1px solid #1a202c;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 6px 3px;
+      gap: 2px;
+      overflow-y: auto;
+    }
+    .panel-resizer {
+      width: 5px;
+      flex-shrink: 0;
+      cursor: col-resize;
+      background: transparent;
+    }
+    .panel-resizer:hover, .panel-resizer:active { background: rgba(99,179,237,0.35); }
+    .sl-header {
+      font-size: 9px;
+      color: #718096;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      text-align: center;
+      margin-bottom: 3px;
+      flex-shrink: 0;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .sl-sort-btn {
+      background:transparent; border:1px solid #4a5568; color:#cbd5e0;
+      border-radius:4px; cursor:pointer; font-size:11px; line-height:1;
+      padding:1px 5px; margin-left:6px;
+    }
+    .sl-sort-btn:hover { background:#2d3748; color:#fff; }
+    .sl-item.sl-ghost { opacity:0.4; border:1px dashed #3182ce !important; }
+    .sl-item {
+      background: #2d3748;
+      color: #a0aec0;
+      border-radius: 3px;
+      /* padding-right rezervuje prostor pro ⋮ (vpravo), padding-left pro 📌 pin (vlevo) */
+      padding: 3px 20px 3px 17px;
+      font-size: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+      position: relative;
+      user-select: none;
+    }
+    .sl-item:hover { background: #4a5568; }
+    .sl-item.active { background: #3182ce; color: #fff; font-weight: 700; }
+    .alias-active { background: rgba(49,130,206,0.25) !important; color: #90cdf4 !important; }
+    /* Hamburger menu (⋮) — jediné tlačítko per item, vždy viditelné, otevírá kontextové menu */
+    .sl-item .sl-menu {
+      position: absolute;
+      top: 50%;
+      right: 2px;
+      transform: translateY(-50%);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+      color: #a0aec0;
+      border-radius: 2px;
+      user-select: none;
+    }
+    .sl-item.active .sl-menu { color: #e6f3ff; }
+    .sl-item .sl-menu:hover { background: rgba(0,0,0,0.35); color: #fff; }
+    .sl-pin {
+      position: absolute;
+      left: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      opacity: 0;
+      font-size: 9px;
+      line-height: 1;
+      filter: grayscale(1);
+    }
+    .sl-item:hover .sl-pin { opacity: 0.45; }
+    .sl-pin:hover { opacity: 0.9 !important; }
+    .sl-pin.active { opacity: 1 !important; filter: none; }
+    .sl-pin-badge { font-size: 9px; margin-left: 2px; }
+    .sl-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+    .sl-proc { font-size: 8px; color: #718096; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; margin-top: 1px; }
+    .sl-item.active .sl-proc { color: #bee3f8; }
+    .sl-add-btn {
+      background: rgba(49,130,206,0.08);
+      border: 1px dashed #4a6885;
+      color: #90cdf4;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 8px;
+      cursor: pointer;
+      margin-top: auto;
+      flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .sl-add-btn:hover {
+      background: #1e3a5f;
+      border-color: #63b3ed;
+      color: #bee3f8;
+    }
+    /* Tool buttons v diagram panelu (zoom, fit) — pevný okraj místo dashed, kompaktnější */
+    .sl-tool-btn {
+      background: #1a2433;
+      border: 1px solid #2d3f54;
+      color: #cbd5e0;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      text-align: left;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .sl-tool-btn:hover {
+      background: #2d3f54;
+      border-color: #63b3ed;
+      color: #ebf8ff;
+    }
+    #sl-search {
+      width: 100%;
+      box-sizing: border-box;
+      background: #2d3748;
+      border: 1px solid #4a5568;
+      border-radius: 3px;
+      color: #e2e8f0;
+      font-size: 8px;
+      padding: 3px 5px;
+      outline: none;
+      flex-shrink: 0;
+    }
+    #sl-search::placeholder { color: #718096; }
+    #sl-search:focus { border-color: #3182ce; }
+    #diag-sl-search {
+      width: 100%;
+      box-sizing: border-box;
+      background: #2d3748;
+      border: 1px solid #4a5568;
+      border-radius: 3px;
+      color: #e2e8f0;
+      font-size: 8px;
+      padding: 3px 5px;
+      outline: none;
+      flex-shrink: 0;
+    }
+    #diag-sl-search::placeholder { color: #718096; }
+    #diag-sl-search:focus { border-color: #3182ce; }
+
+    /* ── Palette ── */
+    #palette { width: 54px; background: #1a202c; padding: 8px 4px; display: flex; flex-direction: column; gap: 5px; align-items: center; flex-shrink: 0; overflow-y: auto; }
+    #palette .pal-label { font-size: 7px; color: #718096; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .pal-item { background: #2d3748; padding: 6px 4px; border-radius: 4px; text-align: center; cursor: pointer; width: 42px; color: #e2e8f0; user-select: none; }
+    .pal-item:hover { background: #4a5568; }
+    .pal-item.disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+    .pal-item .pi-icon { font-size: 15px; line-height: 1; }
+    .pal-item .pi-label { font-size: 7px; color: #a0aec0; margin-top: 2px; }
+    #palette .pal-bottom { margin-top: auto; border-top: 1px solid #4a5568; padding-top: 6px; width: 42px; }
+
+    /* ── Canvas area ── */
+    #canvas-area { flex: 1; background: #4a5568; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 32px 16px 16px; overflow-y: auto; position: relative; }
+    #screen-type-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); border-radius: 20px; padding: 4px 12px; display: flex; gap: 6px; align-items: center; z-index: 10; }
+    #screen-type-bar span { font-size: 10px; color: rgba(255,255,255,0.5); }
+    .st-chip { font-size: 10px; color: #a0aec0; padding: 2px 8px; border-radius: 10px; cursor: pointer; }
+    .st-chip.active { background: #3182ce; color: #fff; font-weight: 700; }
+
+    /* ── PDA device ── */
+    #pda-device { background: #1a1a2e; border-radius: 20px; padding: 12px 10px; width: 340px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); border: 2px solid #2d3748; flex-shrink: 0; font-family: 'Roboto', sans-serif; }
+    #pda-device .pda-speaker { display: flex; justify-content: center; margin-bottom: 8px; }
+    #pda-device .pda-speaker-bar { width: 40px; height: 4px; background: #2d3748; border-radius: 2px; }
+    #pda-screen { background: #EBEBEB; border-radius: 6px; overflow: hidden; height: 560px; display: flex; flex-direction: column; }
+    #pda-device .pda-home { display: flex; justify-content: center; margin-top: 8px; }
+    #pda-device .pda-home-btn { width: 28px; height: 28px; border: 2px solid #2d3748; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    #pda-device .pda-home-btn::after { content: ''; width: 10px; height: 10px; background: #2d3748; border-radius: 3px; }
+
+    /* Screen 200 — landscape PDA */
+    #pda-device.pda-landscape { width: 750px; }
+    #pda-device.pda-landscape #pda-screen { height: 450px; }
+
+    /* Landscape v4 — 70:30 split (obecný, ne screen200) */
+    .pda-land-root { flex:1; display:flex; flex-direction:row; overflow:hidden; }
+    .pda-land-left { flex:7; position:relative; display:flex; flex-direction:column; overflow:hidden; background:#fff; border-right:1px solid #d0d0d0; }
+    .pda-land-bottom { flex-shrink:0; border-top:1px solid #99A0B1; background:#fff; }
+    .pda-land-inputs { display:grid; gap:6px; padding:8px 10px; }
+    .pda-land-right { flex:3; display:flex; flex-direction:column; background:#EBEBEB; padding:8px; gap:6px; }
+    .pda-land-btn-spacer { flex-shrink:0; }
+    /* Landscape list/grid: obsah přes plnou šířku levého sloupce (jinak se karty smrští na content-width) */
+    .pda-land-list, .pda-land-grid { display:flex; flex-direction:column; }
+    .pda-land-left #pda-input-area,
+    .pda-land-left .ui-listview,
+    .pda-land-left .ui-lv-grid { width:100%; box-sizing:border-box; }
+    .pda-land-right .mi-preview,
+    .pda-land-right .canvas-item { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+    .pda-land-right .mi-preview .btn-screen,
+    .pda-land-right .canvas-item .ui-button { flex:1; min-height:0; font-size:13px; padding:8px 6px; display:flex; align-items:center; justify-content:center; text-align:center; }
+
+    /* Screen 200 layout areas */
+    .screen200-upper {
+      flex: 53; background: #EBEBEB; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative; cursor: pointer; min-height: 0;
+    }
+    .screen200-upper.canvas-item.selected { border: 2px solid #0b71ca; }
+    .screen200-upper:not(.selected) .cvs-obj { outline: none !important; }
+    .screen200-upper:not(.selected) .cvs-resize-handle { display: none !important; }
+    .screen200-upper:not(.selected) .cvs-arrows line[stroke-dasharray] { display: none; }
+    .screen200-upper-empty { color: #aaa; font-size: 11px; text-align: center; padding: 8px; }
+    .screen200-separator { height: 1px; background: #99A0B1; flex-shrink: 0; }
+    .screen200-lower { flex: 47; display: flex; flex-direction: row; min-height: 0; background: #fff; }
+    .screen200-left {
+      flex: 0 0 20%; display: flex; align-items: center; justify-content: center;
+      border-right: 1px solid #D5DADB; background: #fff; min-width: 0;
+    }
+    .screen200-left-placeholder {
+      width: 60px; height: 60px; border: 1px solid #D5DADB; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; color: #ccc; font-size: 24px;
+    }
+    .screen200-content { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .screen200-content-middle { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    .screen200-content-middle .canvas-item { flex: 1; display: flex; flex-direction: column; }
+    .screen200-content-middle iframe { flex: 1; width: 100%; border: none; }
+    .screen200-content-mode { overflow: hidden; display: flex; }
+    .screen200-content-mode.mode-grid { flex: 1; min-height: 0; }
+    .screen200-content-mode.mode-edit { flex: 0 0 auto; min-height: 50px; }
+    .screen200-content-mode.mode-plusminus { flex: 0 0 auto; min-height: 50px; }
+    .screen200-buttons {
+      flex: 0 0 20%; display: flex; flex-direction: column;
+      padding: 4px; gap: 3px;
+      overflow: hidden; min-height: 0;
+    }
+    .screen200-buttons .mi-preview { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .screen200-buttons .mi-preview .btn-screen { flex: 1; min-height: 0; font-size: 9px; padding: 2px 2px; }
+    .screen200-buttons .canvas-item { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .screen200-buttons .canvas-item .ui-button { flex: 1; min-height: 0; font-size: 9px; padding: 2px 2px; display: flex; align-items: center; justify-content: center; }
+    .screen200-buttons .canvas-item .item-type-badge { font-size: 7px; }
+    .screen200-buttons .mi-preview .item-type-badge { font-size: 7px; }
+
+    /* Visual compositor slots — obrázky v řadě, šipky absolutně nad nimi */
+    .screen200-slots-container {
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      width: 100%; height: 100%; padding: 8px 20px; position: relative;
+    }
+    .screen200-slots-images-row {
+      display: flex; align-items: flex-start; justify-content: center; gap: 60px;
+    }
+    .screen200-slot-img-cell { display: flex; flex-direction: column; align-items: center; }
+    .screen200-slot-img { max-height: 120px; max-width: 130px; object-fit: contain; }
+    .screen200-slot-label { font-size: 10px; color: #505050; font-weight: bold; text-align: center; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Visual slots editor in property panel */
+    .vs-editor { margin-top: 8px; }
+    .vs-slot-row {
+      border: 1px solid #e0e0e0; border-radius: 4px; padding: 6px; margin-bottom: 4px;
+      background: #fafafa; position: relative;
+    }
+    .vs-slot-row .vs-remove { position: absolute; top: 2px; right: 4px; cursor: pointer; color: #c00; font-size: 14px; }
+    .vs-slot-row label { font-size: 10px; color: #666; display: block; margin-top: 4px; }
+    .vs-slot-row select, .vs-slot-row input { width: 100%; font-size: 11px; padding: 2px 4px; margin-top: 1px; box-sizing: border-box; }
+    .vs-slot-row .vs-img-preview { height: 30px; margin-top: 2px; }
+    .vs-add-btn { width: 100%; padding: 4px; font-size: 11px; cursor: pointer; background: #f0f0f0; border: 1px dashed #ccc; border-radius: 4px; margin-top: 4px; }
+    .vs-add-btn:hover { background: #e8e8e8; }
+    .vs-custom-btn { font-size: 10px; padding: 3px 8px; border: 1px dashed #a0aec0; border-radius: 4px; background: #edf2f7; color: #4a5568; cursor: pointer; white-space: nowrap; }
+    .vs-custom-btn:hover { background: #e2e8f0; }
+
+    /* Screen 200 vertical button area */
+    .screen200-buttons .btn-screen { font-size: 9px; padding: 4px 2px; border: none; border-radius: 4px; color: #fff; cursor: pointer; text-align: center; word-break: break-word; }
+    .screen200-buttons .btn-screen-ok { background: #F38F24; flex: 2; }
+    .screen200-buttons .btn-screen-esc { background: #000; flex: 1; }
+    .screen200-buttons .btn-screen-custom { background: #F38F24; flex: 1; }
+
+    /* Screen 200 content modes */
+    .screen200-edit-area { display: flex; gap: 4px; padding: 4px; flex: 1; align-items: flex-end; }
+    .screen200-edit-area > * { flex: 1; min-width: 0; }
+    .screen200-plusminus { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px; flex: 1; }
+    .screen200-plusminus-btn { width: 28px; height: 28px; border-radius: 4px; border: 1px solid #ccc; background: #f0f0f0; font-size: 16px; cursor: default; display: flex; align-items: center; justify-content: center; }
+    .screen200-plusminus-field { width: 50px; text-align: center; border: 1px solid #99A0B1; border-radius: 4px; padding: 4px; font-size: 12px; }
+
+    /* ── ActionBar ── */
+    #pda-actionbar { background: #FFFFFF; padding: 8px 12px; border-bottom: 1px solid #E0E0E0; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    #pda-actionbar .ab-title { color: #F38F24; font-size: 13px; font-weight: bold; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #pda-actionbar .ab-lang { color: #F38F24; font-size: 11px; font-weight: 600; cursor: pointer; }
+
+    /* ── Screen content layouts ── */
+    #pda-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    #pda-title-webview { background: #ffffff; border-bottom: 1px solid #ddd; min-height: 32px; flex: 1; overflow: hidden; }
+    #pda-title-webview iframe { width: 100%; height: 100%; border: none; display: block; }
+    #pda-input-area { background: #ffffff; flex-shrink: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    #pda-list-filter { background: #D9D9D9; padding: 5px 8px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #ccc; flex-shrink: 0; }
+    #pda-list-filter .lf-label { font-size: 9px; color: #555; white-space: nowrap; }
+    #pda-list-filter select { flex: 1; border: 1px solid #bbb; border-radius: 3px; padding: 2px 4px; font-size: 9px; background: #fff; }
+    #pda-list-filter .lf-icon { font-size: 13px; color: #555; cursor: pointer; line-height: 1; }
+    #pda-list-area { flex: 1; background: #fff; overflow-y: auto; }
+    #pda-grid-area { flex: 1; background: #EBEBEB; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow-y: auto; align-content: start; }
+    #pda-separator { height: 1px; background: #99A0B1; flex-shrink: 0; }
+    #pda-button-area { background: #EBEBEB; padding: 8px 10px; flex-shrink: 0; }
+    /* Screen 160 — podpisová plocha (signature pad), fixní součást layoutu */
+    .pda-signature-pad {
+      flex: 1;
+      position: relative;
+      margin: 8px;
+      min-height: 120px;
+      background: #fff;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+    }
+    .pda-signature-clear {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f3f5;
+      color: #a0aec0;
+      font-size: 13px;
+      cursor: default;
+    }
+    .pda-signature-hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      pointer-events: none;
+      user-select: none;
+    }
+    .pda-signature-stroke { color: #d7dde5; }
+    .pda-signature-label { font-size: 11px; color: #a0aec0; font-style: italic; }
+
+    /* listDetail layout — pill toggle bar (orange active, transparent inactive) */
+    #pda-pill-toggle {
+      display: flex;
+      margin: 6px 12px;
+      background: #ebebeb;
+      border-radius: 18px;
+      padding: 2px;
+      border: 1px solid #d0d0d0;
+    }
+    #pda-pill-toggle .pda-pill-toggle-segment {
+      flex: 1;
+      text-align: center;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #F38F24;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+    #pda-pill-toggle .pda-pill-toggle-segment.pda-pill-toggle-active {
+      background: #F38F24;
+      color: #fff;
+    }
+    /* Screen 175 inline input cell on list rows */
+    .ui-listview-card-inline-input {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+    }
+    .ui-listview-card-inline-input-label {
+      font-size: 9px;
+      color: #718096;
+      line-height: 1;
+      text-align: right;
+      padding-right: 2px;
+      font-weight: bold;
+      letter-spacing: 0.2px;
+    }
+    .ui-listview-card-inline-input-field {
+      width: 90px;
+      padding: 3px 6px;
+      border: 1px solid #99A0B1;
+      border-radius: 3px;
+      background: #fff;
+      font-size: 11px;
+      text-align: right;
+      box-sizing: border-box;
+    }
+    /* Pokud má karta inline input (Screen 175), chevron se vertikálně vycentruje a inline input se posune doleva, aby chevron byl napravo od inputu */
+    .ui-listview-card.has-inline-input { padding-right: 115px; }
+    .ui-listview-card.has-inline-input .ui-listview-card-chevron {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .ui-listview-card.has-inline-input .ui-listview-card-inline-input {
+      right: 22px;
+    }
+    /* ListView MultiSelect (MultiSelect="1") — multi-select bar + per-row rounded checkbox (MC2 parita) */
+    .ui-listview-multiselect-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 5px;
+      border-bottom: 1px solid #CDCAC5;
+      margin-bottom: 2px;
+    }
+    .ui-listview-multiselect-bar-icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      border-radius: 4px;
+      background: #F38F24;
+      position: relative;
+    }
+    .ui-listview-multiselect-bar-icon::after {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 2px;
+      width: 4px;
+      height: 8px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    .ui-listview-multiselect-bar-counter { font-size: 10px; color: #333; }
+    .ui-listview-multiselect-bar-counter b { color: #F38F24; }
+    .ui-listview-multiselect-bar-btn {
+      margin-left: auto;
+      border: 1px solid #F38F24;
+      background: #fff;
+      color: #F38F24;
+      border-radius: 11px;
+      padding: 2px 10px;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .ui-listview-multiselect-bar-btn:hover { background: #fff6ee; }
+    .ui-listview-card.has-checkbox { padding-left: 32px; }
+    .ui-listview-card-checkbox {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      box-sizing: border-box;
+      border-radius: 5px;
+      border: 2px solid #CDCAC5;
+      background: #fff;
+      cursor: pointer;
+    }
+    .ui-listview-card-checkbox.checked {
+      background: #F38F24;
+      border-color: #F38F24;
+    }
+    .ui-listview-card-checkbox.checked::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 8px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    /* listDetail layout — detail mode containers */
+    .pda-listdetail-detail-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      background: #EBEBEB;
+      border-top: 1px solid #e0e0e0;
+      overflow: auto;
+    }
+    .pda-listdetail-nav {
+      display: flex;
+      align-items: center;
+      padding: 6px 8px;
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .pda-listdetail-nav-arrow {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      color: #F38F24;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 16px;
+      user-select: none;
+    }
+    .pda-listdetail-nav-arrow:hover { background: #FFF5E2; }
+    .pda-listdetail-nav-arrow.disabled { color: #cbd5e0; cursor: default; }
+    .pda-listdetail-nav-arrow.disabled:hover { background: none; }
+    .pda-listdetail-nav-label {
+      flex: 1;
+      text-align: center;
+      font-size: 14px;
+      color: #000;
+    }
+    .pda-listdetail-nav-counter {
+      font-size: 11px;
+      color: #718096;
+      font-weight: normal;
+    }
+    .pda-listdetail-table {
+      background: #fff;
+      margin: 6px 8px 0 8px;
+      border-radius: 4px;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .pda-listdetail-table-row {
+      display: flex;
+      padding: 4px 0;
+      align-items: flex-start;
+    }
+    .pda-listdetail-table-row + .pda-listdetail-table-row {
+      border-top: 1px dashed #e0e0e0;
+    }
+    .pda-listdetail-table-key {
+      width: 110px;
+      color: #718096;
+      flex-shrink: 0;
+      padding-right: 8px;
+    }
+    .pda-listdetail-table-val {
+      flex: 1;
+      color: #000;
+      font-weight: bold;
+      word-break: break-word;
+    }
+    .pda-listdetail-table-empty {
+      color: #a0aec0;
+      font-style: italic;
+      padding: 6px;
+      text-align: center;
+    }
+    .pda-listdetail-detail-slots {
+      margin: 6px 8px 0 8px;
+    }
+
+    /* ── UI Item rendering in canvas ── */
+    .canvas-item { position: relative; cursor: pointer; border: 2px solid transparent; border-radius: 4px; transition: border-color 0.1s; }
+    .canvas-item:hover { border-color: rgba(49,130,206,0.4); }
+    .canvas-item.selected { border-color: #0b71ca; box-shadow: 0 0 0 3px rgba(11,113,202,0.15); }
+    .canvas-item .item-type-badge { font-size: 8px; color: #a6a6a6; margin-bottom: 2px; display: none; justify-content: space-between; align-items: center; }
+    .canvas-item:hover .item-type-badge { display: flex; }
+    .canvas-item.selected .item-type-badge { display: flex; color: #0b71ca; font-weight: 600; }
+    .item-comment-indicator {
+      position: absolute;
+      top: 3px;
+      right: 22px;
+      width: 14px;
+      height: 14px;
+      cursor: default;
+      z-index: 10;
+      opacity: 0.7;
+    }
+    .item-comment-indicator svg { display: block; width: 100%; height: 100%; }
+    .canvas-item:hover .item-comment-indicator,
+    .canvas-item.selected .item-comment-indicator {
+      opacity: 1;
+    }
+    .canvas-item .item-delete { font-size: 11px; cursor: pointer; color: #a0aec0; padding: 0 2px; line-height: 1; }
+    .canvas-item .item-delete:hover { color: #e53e3e; }
+    .canvas-item .item-handle { cursor: grab; color: #d0d0d0; font-size: 13px; margin-right: 4px; }
+    .canvas-item:active .item-handle { cursor: grabbing; }
+
+    /* Label rendering */
+    .ui-label { padding: 6px 8px; font-size: 12px; color: #333; text-align: center; background: #fff; border: 1px solid #e0e0e0; border-radius: 3px; }
+    /* TextBox rendering */
+    .ui-textbox-wrap { border: 1px solid #99A0B1; border-radius: 4px; padding: 4px 8px; background: #fff; }
+    .ui-textbox-wrap.focused-field { border-color: #0b71ca; border-width: 2px; }
+    .ui-textbox-wrap.disabled-field { background: #EBEBEB; border-color: #D0D0CF; }
+    .ui-textbox-label { font-size: 9px; color: #a6a6a6; margin-bottom: 2px; }
+    .ui-textbox-label.active-label { color: #0b71ca; }
+    .ui-textbox-value { font-size: 12px; color: #3F3F3F; min-height: 16px; }
+    .ui-textbox-value.hint { color: #a6a6a6; }
+    /* Button rendering */
+    .ui-button { border-radius: 5px; padding: 10px; text-align: center; color: #fff; font-size: 13px; font-weight: bold; cursor: pointer; }
+    /* ComboBox rendering */
+    .ui-combo { border: 1px solid #99A0B1; border-radius: 4px; padding: 4px 8px; background: #fff; display: flex; align-items: center; }
+    .ui-combo .combo-arrow { margin-left: auto; color: #a6a6a6; font-size: 11px; }
+    /* ListView rendering */
+    /* Pevná výška na ~6 karet (i při 5 zůstane dole prostor); víc → scroll. Karta ~37px + gap 3px. */
+    .ui-listview { display: flex; flex-direction: column; gap: 3px; height: 240px; flex-shrink: 0; overflow-y: auto; }
+    .ui-listview-card { border: 1px solid #d0d0d0; border-radius: 6px; padding: 5px 24px 5px 8px; background: #fff; position: relative; }
+    .ui-listview-card.selected { border: 2px solid #E8820C; }
+    .ui-listview-card-row { font-size: 9px; color: #333; line-height: 1.4; }
+    .ui-listview-card-label { color: #333; }
+    .ui-listview-card-value { color: #777; font-style: italic; }
+    .ui-listview-card-chevron { position: absolute; top: 5px; right: 7px; color: #a6a6a6; font-size: 11px; }
+    /* ListView LargeIcon tile grid */
+    .ui-lv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; background: #EBEBEB; flex: 1; overflow-y: auto; align-content: start; }
+    .ui-lv-tile { background: #fff; border-radius: 6px; border: 1px solid #d0d0d0; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .ui-lv-tile.selected { border: 2px solid #E8820C; }
+    .ui-lv-tile-icon { width: 36px; height: 36px; background: #c8c8c8; border-radius: 4px; }
+    .ui-lv-tile-label { font-size: 9px; text-align: center; color: #333; word-break: break-word; }
+
+    /* MenuItem preview wrapper (v button area a core_menu) */
+    .mi-preview { position: relative; cursor: pointer; border: 2px solid transparent; border-radius: 6px; transition: border-color 0.1s; }
+    .mi-preview:hover { border-color: rgba(49,130,206,0.4); }
+    .mi-preview.selected { border-color: #0b71ca; box-shadow: 0 0 0 3px rgba(11,113,202,0.15); }
+    .mi-preview .item-type-badge { font-size: 8px; color: #a6a6a6; margin-bottom: 2px; display: none; justify-content: space-between; align-items: center; }
+    .mi-preview:hover .item-type-badge { display: flex; }
+    .mi-preview.selected .item-type-badge { display: flex; color: #0b71ca; font-weight: 600; }
+    .mi-preview .item-delete { font-size: 11px; cursor: pointer; color: #a0aec0; padding: 0 2px; line-height: 1; }
+    .mi-preview .item-delete:hover { color: #e53e3e; }
+
+    /* Button area buttons */
+    .btn-area-row { display: flex; gap: 6px; margin-bottom: 5px; }
+    .btn-area-row:last-child { margin-bottom: 0; }
+    .btn-screen { border: none; border-radius: 5px; padding: 10px; font-size: 12px; font-weight: bold; color: #fff; flex: 1; cursor: pointer; }
+    .btn-screen-ok  { background: #F38F24; }
+    .btn-screen-esc { background: #000000; }
+    .btn-screen-std { background: #000000; }
+
+    /* ActionBar hamburger */
+    .ab-hamburger { color: #F38F24; font-size: 18px; font-weight: bold; cursor: pointer; padding: 0 6px; line-height: 1; flex-shrink: 0; user-select: none; }
+    .ab-hamburger:hover { opacity: 0.7; }
+
+    /* core_menu full-screen overlay (position: absolute přes celý #pda-screen) */
+    #pda-screen { position: relative; }
+    #core-menu-overlay { position: absolute; inset: 0; z-index: 200; background: #fff; display: none; flex-direction: column; border-radius: 6px; overflow: hidden; }
+    #core-menu-overlay.open { display: flex; }
+
+    /* core_menu header */
+    .cm-header { display: flex; align-items: center; height: 62px; padding: 8px 10px; flex-shrink: 0; }
+    .cm-user-icon { width: 38px; height: 38px; flex-shrink: 0; }
+    .cm-username { flex: 1; font-size: 13px; color: #000; margin-left: 10px; font-weight: 500; }
+    .cm-close { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #333; font-size: 18px; flex-shrink: 0; }
+    .cm-close:hover { color: #000; }
+
+    /* core_menu scrollable menu items */
+    .cm-scroll { flex: 1; overflow-y: auto; padding: 4px 8px; }
+    .cm-menu-btn { display: block; width: 100%; height: 64px; margin-bottom: 4px; border: none; border-radius: 10px; background: #000; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cm-menu-btn.cm-disabled { background: rgba(0,0,0,0.45); cursor: default; }
+    .cm-menu-btn:not(.cm-disabled):hover { background: #222; }
+
+    /* core_menu footer */
+    .cm-divider { height: 1px; background: #CDCAC5; flex-shrink: 0; }
+    .cm-footer-row { display: flex; align-items: center; height: 60px; padding: 8px 10px; cursor: default; flex-shrink: 0; }
+    .cm-footer-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; color: #555; }
+    .cm-footer-label { font-size: 13px; color: #000; margin-left: 8px; font-weight: 500; }
+
+    /* List rows in canvas */
+    .list-row { padding: 6px 10px; border-bottom: 1px solid #eee; font-size: 11px; color: #a6a6a6; font-style: italic; display: flex; align-items: center; gap: 8px; }
+    .list-row-active { background: #FFF5E2; border-left: 3px solid #F38F24; font-style: normal; color: #333; }
+
+    /* Grid item in canvas */
+    .grid-item-preview { background: #e1e0e0; border-radius: 4px; padding: 12px 6px; text-align: center; cursor: pointer; }
+    .grid-item-preview .gi-icon { font-size: 20px; }
+    .grid-item-preview .gi-label { font-size: 9px; color: #555; margin-top: 4px; }
+
+    /* Drop zone */
+    #drop-hint { border: 2px dashed #718096; border-radius: 6px; padding: 12px; text-align: center; color: #a0aec0; font-size: 11px; margin-top: 8px; }
+
+    /* Paired Label+TextBox item */
+    .canvas-item.paired-item .item-type-badge + .item-type-badge { border-top: 1px dashed #e2e8f0; padding-top: 2px; margin-top: 2px; }
+
+    /* Button area row — all buttons on one line */
+    .btn-area-row { display: flex; gap: 6px; margin-bottom: 5px; }
+    .btn-area-row + .btn-area-row { margin-bottom: 0; }
+    .btn-area-row .mi-preview { flex: 1; }
+    .mi-preview .btn-screen { width: 100%; }
+    .btn-area-uiitems { margin-bottom: 5px; display: flex; gap: 6px; }
+    .btn-area-uiitems .canvas-item { flex: 1; }
+
+    /* ── Property Panel Resize Handle ── */
+    #prop-resize-handle { width: 5px; background: #0b71ca; cursor: col-resize; flex-shrink: 0; transition: background 0.15s; }
+    #prop-resize-handle:hover, #prop-resize-handle.dragging { background: #2b6cb0; }
+
+    /* ── Diagram panel resizer ── */
+    #diagram-panel-resizer:hover, #diagram-panel-resizer:active { background: rgba(99,179,237,0.35); }
+
+    /* ── Property Panel ── */
+    #prop-panel { width: 300px; background: #fff; border-left: none; display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+    #prop-header { background: #EBF4FF; padding: 10px 12px; border-bottom: 1px solid #bee3f8; flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; }
+    #prop-header .ph-info { flex: 1; min-width: 0; }
+    #prop-header .ph-type { font-size: 9px; color: #2b6cb0; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    #prop-header .ph-code { font-size: 14px; font-weight: 700; color: #1a202c; }
+    #prop-header .ph-delete { display: none; background: none; border: 1px solid #fc8181; color: #e53e3e; border-radius: 4px; font-size: 10px; cursor: pointer; padding: 2px 6px; margin-left: 6px; flex-shrink: 0; line-height: 1.4; }
+    #prop-header .ph-delete:hover { background: #fff5f5; }
+    #prop-empty { flex: 1; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; }
+    .prop-empty-hint { color: #a0aec0; font-size: 12px; text-align: center; padding: 20px; }
+    #prop-form { flex: 1; overflow-y: auto; padding: 10px 12px; }
+    #prop-footer { padding: 6px 12px; border-top: 1px solid #f0f4f8; background: #f7fafc; font-size: 9px; color: #a0aec0; text-align: center; flex-shrink: 0; }
+
+    /* Form elements in prop panel */
+    .prop-section { border-top: 1px solid #f0f4f8; margin-top: 10px; padding-top: 8px; }
+    .prop-section:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+    .prop-section-title { font-size: 9px; color: #718096; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .prop-section-sample { border: 1px solid #cdddee; border-left: 3px solid #3182ce; border-radius: 5px; background: #f7fafc; margin-top: 12px; padding: 9px 10px; }
+    .prop-section-sample .prop-section-title { color: #3182ce; margin-bottom: 4px; }
+    .prop-sample-hint { font-size: 9px; color: #94a3b8; margin-bottom: 8px; line-height: 1.3; text-transform: none; letter-spacing: 0; }
+    .prop-field { margin-bottom: 7px; }
+    .prop-field label { font-size: 9px; color: #718096; display: block; margin-bottom: 2px; text-transform: uppercase; }
+    .prop-field input[type=text],
+    .prop-field input[type=number],
+    .prop-field select,
+    .prop-field textarea { width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; font-size: 11px; box-sizing: border-box; font-family: inherit; }
+    .prop-field textarea { height: 60px; font-family: monospace; resize: vertical; }
+    .prop-field input[type=color] { width: 100%; height: 28px; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px; cursor: pointer; box-sizing: border-box; }
+    .prop-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
+    .prop-field-row .prop-field { margin-bottom: 0; }
+    .prop-checks { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+    .prop-checks label { font-size: 11px; display: flex; align-items: center; gap: 4px; }
+    details summary { font-size: 9px; color: #718096; text-transform: uppercase; font-weight: 600; cursor: pointer; list-style: none; margin-bottom: 4px; }
+
+    /* ── Modals ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    /* Po dobu výběru barvy (otevřený systémový color dialog) zprůhledníme závoj,
+       aby nativní kapátko vzorkovalo skutečné barvy diagramu, ne ztmavené závojem. */
+    .modal-overlay.picking-color { background: transparent; }
+    .modal { background: #fff; border-radius: 8px; padding: 20px; width: 480px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    .modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: #1a202c; }
+    .modal textarea { width: 100%; height: 200px; border: 1px solid #e2e8f0; border-radius: 4px; padding: 8px; font-size: 11px; font-family: monospace; box-sizing: border-box; flex-shrink: 0; }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-shrink: 0; }
+    .modal-footer .btn-cancel { background: #e2e8f0; color: #4a5568; border: none; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .modal-footer .btn-ok { background: #F38F24; color: #fff; border: none; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    /* PDF Export dialog */
+    #pdf-export-modal .modal { width: 520px; max-width: 90vw; }
+    .pdf-form { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; padding-right: 4px; }
+    .pdf-form-row { display: flex; align-items: center; gap: 8px; }
+    .pdf-form-row > label.lbl { font-size: 11px; color: #4a5568; min-width: 110px; flex-shrink: 0; }
+    .pdf-form-input { flex: 1; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-family: inherit; box-sizing: border-box; background: #fff; color: #1a202c; }
+    .pdf-form-input:focus { outline: none; border-color: #F38F24; box-shadow: 0 0 0 2px rgba(243,143,36,0.2); }
+    textarea.pdf-form-input { font-family: inherit; resize: vertical; min-height: 50px; }
+    .pdf-form-section { font-size: 9px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #edf2f7; }
+    .pdf-form-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #2d3748; cursor: pointer; }
+    .pdf-form-check input { margin: 0; cursor: pointer; }
+    .pdf-screens-list { max-height: 110px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px; margin-top: 4px; background: #f7fafc; }
+    .pdf-screens-list label { display: block; font-size: 11px; padding: 2px 0; cursor: pointer; }
+    .pdf-screens-list label:hover { background: #edf2f7; }
+    .pdf-screens-details summary { font-size: 11px; color: #4a5568; cursor: pointer; padding: 2px 0; user-select: none; }
+    .pdf-screens-details summary:hover { color: #2d3748; }
+    /* PDF progress dialog */
+    #pdf-export-progress .modal { width: 380px; }
+    #pdf-progress-bar { width: 100%; height: 8px; border-radius: 4px; appearance: none; }
+    #pdf-progress-bar::-webkit-progress-bar { background: #e2e8f0; border-radius: 4px; }
+    #pdf-progress-bar::-webkit-progress-value { background: #F38F24; border-radius: 4px; transition: width 0.15s ease; }
+    #pdf-progress-bar::-moz-progress-bar { background: #F38F24; border-radius: 4px; }
+    #pdf-progress-label { margin-top: 10px; font-size: 12px; color: #4a5568; }
+    .dee-swatch.active { border-color: #fff !important; box-shadow: 0 0 0 1px #4a5568; }
+    .dee-swatch:hover { transform: scale(1.08); }
+    .diag-wp-handle { opacity: 0; transition: opacity .12s; cursor: move; pointer-events: all; }
+    .diag-edge:hover .diag-wp-handle { opacity: 1; }
+    .diag-wp-handle.dragging { opacity: 1; }
+
+    /* Menu editor specifics */
+    #menu-items-list { flex: 1; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 4px; margin-bottom: 8px; min-height: 80px; max-height: 280px; }
+    .menu-item-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #f0f4f8; font-size: 11px; flex-wrap: wrap; }
+    .menu-item-row .mi-handle { cursor: grab; color: #d0d0d0; flex-shrink: 0; }
+    .menu-item-row input { border: 1px solid #e2e8f0; border-radius: 3px; padding: 3px 6px; font-size: 11px; box-sizing: border-box; }
+    .menu-item-row .mi-code { width: 90px; }
+    .menu-item-row .mi-text { flex: 1; }
+    .menu-item-row .mi-del { color: #fc8181; cursor: pointer; font-size: 13px; flex-shrink: 0; }
+    .mi-comment-btn { cursor: pointer; flex-shrink: 0; width: 16px; height: 16px; display: inline-flex; align-items: center; }
+    .mi-comment-btn svg { width: 100%; height: 100%; fill: #c0c0c0; }
+    .mi-comment-btn.has-comment svg { fill: #4299e1; }
+    .mi-comment-btn:hover svg { fill: #2b6cb0; }
+    .mi-comment-area {
+      width: 100%;
+      padding: 4px 8px 6px 28px;
+      background: #f7fafc;
+      box-sizing: border-box;
+    }
+    .mi-comment-area textarea {
+      width: 100%;
+      font-size: 11px;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+    .menu-add-btn { font-size: 11px; color: #3182ce; background: none; border: 1px dashed #3182ce; border-radius: 4px; padding: 5px; cursor: pointer; width: 100%; }
+
+    /* Notification toast */
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2d3748; color: #fff; padding: 8px 18px; border-radius: 20px; font-size: 12px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 2000; }
+    #toast.show { opacity: 1; }
+
+    /* SQL import/export buttons */
+    .btn-sql-imp { background: #553c9a; color: #fff; }
+    .btn-sql-exp { background: #2b6cb0; color: #fff; }
+
+    /* Project save/load + mode toggle */
+    .btn-proj-save-file { background: #F38F24; color: #fff; }                       /* Uložit projekt — primary action (brand orange) */
+    .btn-proj-save-file:hover { background: #dd7d16; }
+    .btn-proj-save-as   { background: #FBB75C; color: #2d3748; }                     /* Uložit jako… — sekundární akce (světlejší orange) */
+    .btn-proj-save-as:hover { background: #f5a93a; }
+    .btn-new-project    { background: #2d3748; color: #fed7d7; border: 1px solid #c53030; }  /* Nový projekt — destructive, subtle red border */
+    .btn-new-project:hover { background: #c53030; color: #fff; }
+    .btn-yaml-import    { background: #2d3748; color: #e2e8f0; border-left: 3px solid #3182ce; }
+    .btn-mermaid-import { background: #2d3748; color: #e2e8f0; border-left: 3px solid #3182ce; }
+    .btn-proj-download  { background: #2d3748; color: #e2e8f0; }
+    .btn-proj-download:hover { background: #4a5568; }
+    .btn-proj-load      { background: #2d3748; color: #e2e8f0; }
+    .btn-proj-load:hover { background: #4a5568; }
+    .btn-proj-recent { background: #2d3748; color: #e2e8f0; }
+    .btn-proj-recent:hover { background: #4a5568; }
+    .recent-menu {
+      position: absolute; top: calc(100% + 4px); left: 0; z-index: 4000;
+      min-width: 280px; max-width: 360px; background: #1a202c; color: #e2e8f0;
+      border: 1px solid #4a5568; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.4);
+      padding: 4px; max-height: 320px; overflow-y: auto;
+    }
+    .recent-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+    .recent-item:hover { background: #2d3748; }
+    .recent-item-body { flex: 1; min-width: 0; }
+    .recent-item-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent-item-meta { font-size: 11px; color: #a0aec0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent-item-del { flex: 0 0 auto; border: none; background: transparent; color: #a0aec0; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; line-height: 1; }
+    .recent-item-del:hover { background: #c53030; color: #fff; }
+    .recent-empty { padding: 10px 8px; color: #a0aec0; font-size: 13px; }
+    .recent-footer { border-top: 1px solid #4a5568; margin-top: 4px; padding-top: 4px; }
+    .recent-clear { width: 100%; border: none; background: transparent; color: #a0aec0; cursor: pointer; font-size: 12px; padding: 6px; border-radius: 4px; text-align: left; }
+    .recent-clear:hover { background: #2d3748; color: #fc8181; }
+    .autosave-indicator { font-size: 10px; color: #a0aec0; white-space: nowrap; }
+    .mode-toggle { display: flex; border: 1px solid #4a5568; border-radius: 5px; overflow: hidden; margin-left: 8px; }
+    .mode-toggle-btn { padding: 4px 10px; font-size: 11px; font-weight: 600; border: none; cursor: pointer; transition: background-color 0.12s; }
+    .mode-toggle-btn.active   { background: #F38F24; color: #fff; }    /* match Uložit — brand */
+    .mode-toggle-btn.inactive { background: #2d3748; color: #a0aec0; }
+    .mode-toggle-btn.inactive:hover { background: #4a5568; color: #e2e8f0; }
+    /* Komentáře-toggle je samostatné tlačítko ve vlastním .mode-toggle pillu — ať vyplní
+       šířku (kterou blokový flex zdědí po širším routing přepínači), jinak zbyde prázdný box */
+    #diag-comments-toggle { flex: 1; text-align: center; }
+    #help-btn { width: 26px; height: 26px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid #4a5568; background: #2d3748; color: #cbd5e0; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.12s, color 0.12s, border-color 0.12s; }
+    #help-btn:hover { background: #F38F24; border-color: #F38F24; color: #fff; }
+
+    /* Panel tabs (XML / SQL) */
+    .panel-tabs { display: flex; gap: 0; }
+    .panel-tab { background: #2d3748; color: #a0aec0; border: none; padding: 4px 12px; font-size: 11px; font-weight: 600; cursor: pointer; border-right: 1px solid #4a5568; }
+    .panel-tab.active { background: #1a202c; color: #e2e8f0; border-bottom: 2px solid #0b71ca; }
+    .panel-tab:hover:not(.active) { background: #4a5568; }
+
+    /* DynamicColumnsItem chip */
+    .dyn-col-chip { display: inline-flex; align-items: center; gap: 4px; background: #e9d8fd; color: #553c9a; border: 1px solid #b794f4; border-radius: 12px; padding: 2px 8px; font-size: 9px; cursor: pointer; white-space: nowrap; }
+    .dyn-col-chip:hover { background: #d6bcfa; }
+
+    /* Banners for SQL parse warnings */
+    #sql-banners { padding: 0; }
+    .banner-warn { background: #fffbeb; border-left: 3px solid #d69e2e; color: #744210; padding: 5px 10px; font-size: 10px; margin: 2px 0; }
+    .banner-err  { background: #fff5f5; border-left: 3px solid #e53e3e; color: #742a2a; padding: 5px 10px; font-size: 10px; margin: 2px 0; }
+
+    /* SQL textarea */
+    #sql-textarea { width: 100%; box-sizing: border-box; height: 180px; min-height: 80px; background: #1a202c; color: #e2e8f0; border: none; border-top: 1px solid #2d3748; padding: 8px 12px; font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; resize: vertical; outline: none; tab-size: 2; display: none; }
+
+    /* ── Prop panel inline builder ── */
+    .prop-builder-palette { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+    .prop-builder-palette .builder-pal-btn { font-size: 9px; padding: 2px 6px; }
+    #prop-builder-block-list { max-height: 150px; overflow-y: auto; margin-bottom: 4px; }
+    #prop-builder-edit-form { border-top: 1px solid #e2e8f0; margin-top: 4px; }
+    #prop-cond-row-list { max-height: 150px; overflow-y: auto; margin-bottom: 4px; }
+    #prop-cond-edit-form { border-top: 1px solid #e2e8f0; margin-top: 4px; }
+    /* ── Canvas WebView LabelItem ── */
+    .ui-label-webview { position: relative; min-height: 60px; background: #fff; border: 1px solid #e0e0e0; border-radius: 3px; overflow: hidden; }
+    .ui-label-webview iframe { width: 100%; height: 100%; min-height: 60px; border: none; display: block; }
+
+    /* Validation */
+    .btn-validate { background: #b7791f; color: #fff; }
+    .val-ok { color: #2f855a; font-weight: 600; font-size: 13px; padding: 16px 0; text-align: center; }
+    .val-error-count { font-size: 11px; color: #c53030; font-weight: 700; margin-bottom: 8px; }
+    .val-error-list { list-style: none; padding: 0; margin: 0; max-height: 320px; overflow-y: auto; }
+    .val-error-item { padding: 6px 10px; border-left: 3px solid #e53e3e; background: #fff5f5; margin-bottom: 4px; border-radius: 0 4px 4px 0; font-size: 11px; color: #742a2a; line-height: 1.4; }
+
+    /* ── XML Editor Panel ── */
+    #xml-bar { background: #1a202c; color: #e2e8f0; font-size: 11px; padding: 0 12px; height: 28px; display: flex; align-items: center; gap: 0; flex-shrink: 0; user-select: none; border-top: 2px solid #0b71ca; }
+    #xml-bar:hover { background: #2d3748; }
+    #xml-bar .xb-title { font-weight: 600; letter-spacing: 0.3px; }
+    #xml-bar .xb-status { font-size: 10px; }
+    #xml-bar .xb-status.ok { color: #68d391; }
+    #xml-bar .xb-status.err { color: #fc8181; }
+    #xml-panel { display: none; flex-direction: column; flex-shrink: 0; background: #1a202c; border-top: 1px solid #2d3748; }
+    #xml-panel.open { display: flex; }
+    #xml-textarea { width: 100%; box-sizing: border-box; height: 180px; min-height: 80px; background: #1a202c; color: #e2e8f0; border: none; border-top: 1px solid #2d3748; padding: 8px 12px; font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; resize: vertical; outline: none; tab-size: 2; display: block; }
+    #xml-textarea.xml-error { border-top: 2px solid #fc8181; }
+    #xml-error-msg { font-size: 10px; color: #fc8181; padding: 2px 12px 4px; min-height: 0; background: #1a202c; display: none; }
+    #xml-error-msg.visible { display: block; }
+
+    /* ── HTML Builder panel ── */
+    #builder-panel { display: none; flex: 1; overflow: hidden; }
+    #builder-panel.open { display: flex; }
+    .builder-body { display: flex; height: 100%; }
+    .builder-left { width: 310px; border-right: 1px solid #2d3748; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+    .builder-section { padding: 7px 10px; border-bottom: 1px solid #2d3748; }
+    .builder-section-title { font-size: 9px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+    .builder-palette { display: flex; flex-wrap: wrap; gap: 4px; }
+    .builder-pal-btn { font-size: 10px; padding: 3px 8px; border: none; border-radius: 3px; cursor: pointer; color: #fff; font-weight: 600; }
+    .builder-pal-btn.bpb-heading { background: #c05621; }
+    .builder-pal-btn.bpb-table  { background: #2b6cb0; }
+    .builder-pal-btn.bpb-error  { background: #c53030; }
+    .builder-pal-btn.bpb-success{ background: #276749; }
+    .builder-pal-btn.bpb-html   { background: #553c9a; }
+    .builder-pal-btn.bpb-image  { background: #2c7a7b; }
+    .builder-pal-btn.bpb-cond   { background: #4a5568; }
+    .builder-pal-btn:hover { opacity: 0.85; }
+    .builder-import-row { display: flex; gap: 5px; }
+    .builder-import-row input { flex: 1; font-size: 10px; padding: 3px 6px; border: 1px solid #4a5568; border-radius: 3px; background: #2d3748; color: #e2e8f0; font-family: monospace; }
+    .builder-import-row input::placeholder { color: #718096; }
+    .builder-import-row button { font-size: 10px; padding: 3px 8px; background: #4a5568; color: #e2e8f0; border: none; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+    .builder-import-row button:hover { background: #718096; }
+    .builder-block-list { flex: 1; overflow-y: auto; padding: 5px; }
+    .builder-block-item { display: flex; align-items: flex-start; gap: 5px; padding: 6px; border: 1px solid #4a5568; border-radius: 4px; margin-bottom: 4px; background: #2d3748; cursor: pointer; user-select: none; }
+    .builder-block-item:hover { border-color: #718096; }
+    .builder-block-item.selected { border-color: #3182ce; background: #1a365d; }
+    .builder-block-handle { color: #4a5568; font-size: 15px; cursor: grab; padding-top: 1px; }
+    .builder-block-item.sortable-ghost { opacity: 0.4; }
+    .builder-block-info { flex: 1; min-width: 0; }
+    .builder-block-label { font-size: 10px; font-weight: 700; color: #a0aec0; margin-bottom: 2px; }
+    .builder-block-item.selected .builder-block-label { color: #90cdf4; }
+    .builder-block-preview { font-size: 10px; color: #718096; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .builder-block-del { color: #fc8181; font-size: 12px; cursor: pointer; padding: 0 3px; line-height: 1.4; flex-shrink: 0; }
+    .builder-block-del:hover { color: #e53e3e; }
+    .builder-edit-form { border-top: 2px solid #3182ce; padding: 8px 10px; background: #1a202c; flex-shrink: 0; max-height: 200px; overflow-y: auto; }
+    .builder-edit-form-title { font-size: 10px; font-weight: 700; color: #63b3ed; margin-bottom: 6px; }
+    .bef-row { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+    .bef-row label { font-size: 9px; color: #a0aec0; white-space: nowrap; width: 36px; flex-shrink: 0; }
+    .bef-row input, .bef-row select, .bef-row textarea { font-size: 10px; padding: 2px 5px; border: 1px solid #4a5568; border-radius: 3px; background: #2d3748; color: #e2e8f0; flex: 1; }
+    .bef-row input[type="checkbox"] { flex: 0 0 auto; width: auto; background: none; }
+    .bef-row textarea { resize: vertical; min-height: 48px; font-family: monospace; }
+    .bef-table-rows { margin-bottom: 4px; }
+    .bef-table-row { display: flex; gap: 3px; margin-bottom: 3px; align-items: center; }
+    .bef-table-row input { flex: 1; font-size: 10px; padding: 2px 5px; border: 1px solid #4a5568; border-radius: 3px; background: #2d3748; color: #e2e8f0; }
+    .bef-table-row span { color: #fc8181; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+    .bef-add-row { font-size: 10px; padding: 2px 8px; background: #4a5568; color: #e2e8f0; border: 1px solid #718096; border-radius: 3px; cursor: pointer; }
+    .bef-add-row:hover { background: #718096; }
+    .builder-right { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .builder-preview-header { padding: 6px 12px; background: #1a202c; border-bottom: 1px solid #2d3748; font-size: 9px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
+    .builder-preview-body { flex: 1; overflow-y: auto; padding: 14px 16px; background: #f7fafc; }
+    .builder-sql-bar { border-top: 1px solid #2d3748; padding: 6px 10px; background: #1a202c; display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .builder-sql-output { flex: 1; font-family: monospace; font-size: 10px; color: #68d391; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .builder-sql-copy { font-size: 10px; padding: 3px 8px; background: #276749; color: #fff; border: none; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+    .builder-sql-copy:hover { background: #2f855a; }
+
+    /* ── Templates dialog ── */
+    .tpl-tabs { display: flex; gap: 0; border-bottom: 2px solid #e2e8f0; margin-bottom: 14px; }
+    .tpl-tab { background: none; border: none; padding: 7px 18px; font-size: 12px; font-weight: 600; color: #718096; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tpl-tab.active { color: #1a202c; border-bottom-color: #F38F24; }
+    .tpl-body { display: flex; gap: 14px; flex: 1; min-height: 0; }
+    .tpl-list-panel { width: 260px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
+    .tpl-grid { display: grid; grid-template-columns: 1fr; gap: 8px; overflow-y: auto; max-height: 420px; }
+    .tpl-card { border: 2px solid #e2e8f0; border-radius: 6px; padding: 9px 12px; background: #fafafa; display: flex; flex-direction: column; gap: 5px; cursor: pointer; }
+    .tpl-card:hover { border-color: #F38F24; background: #fff; }
+    .tpl-card.selected { border-color: #F38F24; background: #fff; box-shadow: 0 0 0 3px rgba(243,143,36,0.18); }
+    .tpl-card-name { font-size: 12px; font-weight: 700; color: #1a202c; }
+    .tpl-card-desc { font-size: 11px; color: #718096; flex: 1; }
+    .tpl-card-footer { display: flex; align-items: center; margin-top: 2px; }
+    .tpl-badge { font-size: 9px; background: #e2e8f0; color: #4a5568; border-radius: 10px; padding: 2px 7px; font-weight: 600; }
+    .btn-tpl-use { background: #F38F24; color: #fff; border: none; padding: 8px 22px; border-radius: 5px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; }
+    .btn-tpl-use:hover { opacity: 0.85; }
+    .tpl-empty { color: #a0aec0; font-size: 11px; text-align: center; padding: 28px 0; grid-column: 1 / -1; }
+    .tpl-save-btn { background: #4a5568; color: #e2e8f0; border: none; padding: 5px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+    .tpl-save-btn:hover { background: #2d3748; }
+    .tpl-footer { display: flex; gap: 8px; justify-content: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+    .tpl-field-error { font-size: 10px; color: #e53e3e; margin-top: 2px; display: none; }
+    .tpl-field-error.visible { display: block; }
+    .tpl-warn { font-size: 10px; color: #b7791f; background: #fffbeb; border: 1px solid #f6e05e; border-radius: 4px; padding: 5px 8px; margin-top: 4px; display: none; }
+    .tpl-warn.visible { display: block; }
+    .tpl-preview-panel { flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; background: #f0f4f8; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 14px 12px 12px; gap: 10px; min-height: 0; overflow-y: auto; }
+    .tpl-preview-empty { color: #a0aec0; font-size: 12px; text-align: center; line-height: 1.6; }
+    .tpl-preview-name { font-weight: 700; font-size: 13px; color: #1a202c; text-align: center; }
+    .tpl-preview-pda-wrap { overflow: hidden; flex-shrink: 0; border-radius: 4px; }
+
+    /* ── Diagram mode ── */
+    #diagram-area { display: none; flex: 1; flex-direction: row; }
+
+    /* ── Simulation mode ── */
+    #simulation-area { display: none; flex: 1; flex-direction: row; background: #1a2035; overflow: hidden; }
+    #sim-topbar { background: #111827; border-bottom: 1px solid #2d3748; padding: 8px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    #sim-breadcrumb { flex: 1; display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: 11px; color: #a0aec0; }
+    .sim-crumb { color: #63b3ed; cursor: pointer; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+    .sim-crumb:hover { text-decoration: underline; }
+    .sim-crumb-sep { color: #4a5568; }
+    .sim-crumb-current { color: #fff; font-weight: 600; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    #sim-reset-btn { background: #2d3748; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px; padding: 5px 12px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
+    #sim-reset-btn:hover { background: #4a5568; }
+    #sim-back-btn  { background: #2d3748; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px; padding: 5px 10px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
+    #sim-back-btn:hover { background: #4a5568; }
+    #sim-back-btn:disabled { opacity: 0.35; cursor: default; }
+    #sim-main { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+    #sim-canvas { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #sim-screen-list {
+      width: 140px;
+      background: #111827;
+      border-right: 1px solid #1a202c;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 6px 3px;
+      gap: 2px;
+      overflow-y: auto;
+    }
+    #sim-sl-search {
+      width: 100%;
+      box-sizing: border-box;
+      background: #2d3748;
+      border: 1px solid #4a5568;
+      border-radius: 3px;
+      color: #e2e8f0;
+      font-size: 8px;
+      padding: 3px 5px;
+      outline: none;
+      flex-shrink: 0;
+    }
+    #sim-sl-search::placeholder { color: #718096; }
+    #sim-sl-search:focus { border-color: #3182ce; }
+    #sim-pda-wrap { position: relative; }
+    .sim-btn-clickable { cursor: pointer !important; transition: filter 0.1s; }
+    .sim-btn-clickable:hover { filter: brightness(1.15); }
+    .sim-btn-clickable:active { filter: brightness(0.85); }
+    .sim-btn-no-transition { cursor: default !important; opacity: 0.55; }
+    /* pda-device přesunutý do sim oblasti — skrýt editor-specifické prvky */
+    #pda-device.sim-active .item-type-badge { display: none !important; }
+    #pda-device.sim-active .item-comment-indicator { display: none !important; }
+    #pda-device.sim-active .canvas-item { cursor: default !important; border-color: transparent !important; box-shadow: none !important; }
+    #pda-device.sim-active .canvas-item:hover { border-color: transparent !important; }
+    #pda-device.sim-active .canvas-item.selected { border-color: transparent !important; box-shadow: none !important; }
+    #pda-device.sim-active .mi-preview { cursor: default !important; border-color: transparent !important; }
+    #pda-device.sim-active .mi-preview:hover { border-color: transparent !important; }
+    #pda-device.sim-active .mi-preview.selected { border-color: transparent !important; box-shadow: none !important; }
+    #pda-device.sim-active #drop-hint { display: none !important; }
+    #pda-device.sim-active .sim-btn-no-transition { opacity: 0.55 !important; cursor: default !important; filter: none !important; }
+    #sim-choice-modal .modal { width: 360px; }
+    #sim-choice-modal h2 { font-size: 15px; }
+    .sim-choice-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; transition: background 0.15s; margin-bottom: 8px; }
+    .sim-choice-item:hover { background: #ebf8ff; border-color: #63b3ed; }
+    .sim-choice-btn-label { font-weight: 700; font-size: 13px; color: #2d3748; }
+    .sim-choice-target { font-size: 11px; color: #4a5568; }
+    .sim-choice-cond { font-size: 10px; color: #744210; background: #fef3c7; border-radius: 3px; padding: 2px 5px; display: inline-block; margin-top: 2px; }
+    .sim-no-transition { color: #718096; font-size: 12px; text-align: center; padding: 12px 0; }
+
+    .diag-card-wrap {
+      position: absolute;
+      cursor: default;
+      user-select: none;
+    }
+    .diag-card-wrap .diag-card-inner,
+    .diag-card-wrap .diag-card-label {
+      cursor: move;
+    }
+
+    /* ── Komentáře k obrazovkám v diagramu ─────────────────────── */
+    .diag-comment-icon {
+      position: absolute;
+      top: 0;
+      font-size: 16px;
+      line-height: 1;
+      cursor: default;
+      z-index: 15;
+      opacity: 0.85;
+      user-select: none;
+    }
+    .diag-comment-icon:hover { opacity: 1; }
+    .diag-comment-box {
+      position: absolute;
+      top: 0;
+      display: none;
+      max-width: 220px;
+      min-width: 90px;
+      padding: 6px 9px;
+      background: #fef3c7;
+      color: #1a202c;
+      border: 1px solid #d69e2e;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      word-break: break-word;
+      z-index: 16;
+      pointer-events: none;
+      transform-origin: top left;   /* counter-scale při hoveru roste od kotvy u ikony */
+    }
+    .diag-comment-box.hover-show { display: block; }
+    #diagram-cards.comments-pinned .diag-comment-box { display: block; }
+
+    /* ── Logické uzly v diagramu ───────────────────────────────── */
+    .diag-logic-node {
+      position: absolute;
+      cursor: move;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      transition: box-shadow 0.15s;
+    }
+
+    /* Procesní uzel — zaoblený obdélník */
+    .diag-logic-node.process {
+      width: 150px;
+      height: 65px;
+      border-radius: 10px;
+      border: 2.5px solid var(--logic-color, #4caf50);
+      background: var(--logic-bg, rgba(76,175,80,0.12));
+      box-shadow: 0 0 12px var(--logic-glow, rgba(76,175,80,0.20));
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Podmínkový uzel — diamant (rotovaný čtverec) */
+    .diag-logic-node.condition {
+      width: 84px;
+      height: 84px;
+      border-radius: 6px;
+      border: 2.5px solid var(--logic-color, #f0a500);
+      background: var(--logic-bg, rgba(240,165,0,0.12));
+      box-shadow: 0 0 12px var(--logic-glow, rgba(240,165,0,0.20));
+      transform: rotate(45deg);
+    }
+
+    /* Hover → silnější glow signalizující drag zone */
+    .diag-logic-node:hover {
+      box-shadow:
+        0 0 0 4px var(--logic-glow, rgba(76,175,80,0.20)),
+        0 0 16px var(--logic-glow, rgba(76,175,80,0.35));
+    }
+
+    /* Inner obsah procesního uzlu */
+    .diag-logic-node.process .logic-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+    .diag-logic-node.process .logic-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e8f5e9;
+      text-align: center;
+      padding: 0 6px;
+      max-width: 138px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Inner obsah podmínkového uzlu — rotujeme zpět aby byl text rovně */
+    .diag-logic-node.condition .logic-inner {
+      transform: rotate(-45deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .diag-logic-node.condition .logic-label {
+      font-size: 9px;
+      font-weight: 600;
+      color: #fff3cd;
+      text-align: center;
+      max-width: 60px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .diag-card-inner {
+      transform-origin: top left;
+    }
+    .diag-pda-device {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 8px 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      border: 1.5px solid #2d3748;
+    }
+    .diag-pda-device.selected {
+      border-color: #3182ce;
+      box-shadow: 0 0 0 2px rgba(49,130,206,0.3);
+    }
+    .diag-logic-node.selected { outline: 2px solid #3182ce; outline-offset: 2px; box-shadow: 0 0 0 3px rgba(49,130,206,0.35); }
+    .diag-marquee { position: absolute; border: 1px dashed #3182ce; background: rgba(49,130,206,0.12); pointer-events: none; z-index: 50; }
+    .diag-pda-screen {
+      background: #EBEBEB;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .diag-card-label {
+      text-align: center;
+      font-size: 8px;
+      color: #e2e8f0;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    /* Port circles on buttons */
+    .diag-port {
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: crosshair;
+      z-index: 20;
+      pointer-events: all;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.3);
+    }
+    .diag-port.port-blue { background: #3182ce; }
+    .diag-port.port-red  { background: #e53e3e; }
+    .diag-port.port-grey { background: #718096; }
+    .diag-port.port-gray { background: #718096; }
+
+    .diag-logic-port {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      opacity: 0;
+      transition: opacity 120ms;
+      cursor: crosshair;
+      z-index: 5;
+      pointer-events: auto;
+    }
+    .diag-logic-node:hover .diag-logic-port { opacity: 1; }
+    .diag-logic-port.port-process   { background: #3182ce; }
+    .diag-logic-port.port-condition { background: #38a169; }
+    .diag-logic-port.pos-n { top: -7px;    left: 50%;  transform: translateX(-50%); }
+    .diag-logic-port.pos-s { bottom: -7px; left: 50%;  transform: translateX(-50%); }
+    .diag-logic-port.pos-e { right: -7px;  top: 50%;   transform: translateY(-50%); }
+    .diag-logic-port.pos-w { left: -7px;   top: 50%;   transform: translateY(-50%); }
+
+    /* Podmínkový (rotovaný) uzel — porty na vrcholech diamondu
+       = rohy neotočeného čtverce. Rotation 45° CW mapuje:
+       top-left → vrchol n (nahoře), top-right → e, bottom-right → s, bottom-left → w. */
+    .diag-logic-node.condition .diag-logic-port.pos-n {
+      top: -5px; left: -5px; right: auto; bottom: auto; transform: none;
+    }
+    .diag-logic-node.condition .diag-logic-port.pos-e {
+      top: -5px; right: -5px; left: auto; bottom: auto; transform: none;
+    }
+    .diag-logic-node.condition .diag-logic-port.pos-s {
+      bottom: -5px; right: -5px; top: auto; left: auto; transform: none;
+    }
+    .diag-logic-node.condition .diag-logic-port.pos-w {
+      bottom: -5px; left: -5px; top: auto; right: auto; transform: none;
+    }
+
+    /* Při tažení šipky zviditelni všechny logic porty (drop-zone hint) */
+    body.diag-port-dragging .diag-logic-port { opacity: 0.85; }
+    /* Konkrétní port pod kurzorem během dragu — zvýrazněný */
+    .diag-logic-port.port-drop-hover {
+      opacity: 1 !important;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 0 10px 2px rgba(56,161,105,0.9);
+      z-index: 30;
+    }
+    .diag-logic-port.pos-n.port-drop-hover { transform: translateX(-50%) scale(1.6); }
+    .diag-logic-port.pos-s.port-drop-hover { transform: translateX(-50%) scale(1.6); }
+    .diag-logic-port.pos-e.port-drop-hover { transform: translateY(-50%) scale(1.6); }
+    .diag-logic-port.pos-w.port-drop-hover { transform: translateY(-50%) scale(1.6); }
+    /* Condition hover — bez translate, jen scale (porty jsou polohovány top/left/bottom/right) */
+    .diag-logic-node.condition .diag-logic-port.port-drop-hover { transform: scale(1.6); }
+
+    /* Temporary drag line */
+    #diag-drag-line { pointer-events: none; }
+
+    /* Edge label */
+    .diag-edge-label {
+      pointer-events: all;
+      cursor: default;
+    }
+    .diag-edge-label-bg {
+      pointer-events: all;
+      cursor: default;
+    }
+    .diag-edge-condition {
+      pointer-events: all;
+      cursor: default;
+    }
+    .diag-edge-condition-bg {
+      pointer-events: all;
+      cursor: default;
+    }
+
+    /* Hamburger menu sekce v diag kartě */
+    .diag-menu-section { margin-top: 4px; border-top: 1px solid #b8b8b8; padding-top: 3px; }
+    .diag-menu-section-hdr { font-size: 7px; color: #666; padding: 0 2px 2px; letter-spacing: 0.04em; font-weight: 600; }
+    .diag-thumb-menu-item { display: block; width: 100%; background: #d4d4d4; color: #222; border: none; border-radius: 3px; padding: 3px 6px; font-size: 9px; font-weight: 500; cursor: default; position: relative; text-align: left; margin-bottom: 2px; box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* ===== SIM_ONLY (exportovaná simulace pro zákazníka) ===== */
+    body.sim-only #toolbar .btn-undo,
+    body.sim-only #toolbar > span,
+    body.sim-only #toolbar [onclick="openTemplatesModal()"],
+    body.sim-only #import-group,
+    body.sim-only #export-group,
+    body.sim-only .btn-new-project,
+    body.sim-only .btn-proj-save-file,
+    body.sim-only .btn-proj-save-as,
+    body.sim-only .btn-proj-recent,
+    body.sim-only .btn-proj-load,
+    body.sim-only #toolbar-fields,
+    body.sim-only #main,
+    body.sim-only #xml-bar,
+    body.sim-only #xml-panel { display: none !important; }
+    body.sim-only:not(.sim-with-diagram) .mode-toggle,
+    body.sim-only:not(.sim-with-diagram) #diagram-area { display: none !important; }
+    /* Export simulace + read-only graf procesu */
+    body.sim-with-diagram #btn-mode-editor { display: none !important; }   /* zákazník má jen Simulace + Graf */
+    body.sim-with-diagram .diag-edit-only,
+    body.sim-with-diagram #diagram-screen-list .sl-menu,
+    body.sim-with-diagram #diag-connect-hint,
+    body.sim-with-diagram .diag-wp-handle,
+    body.sim-with-diagram .diag-alias-delete { display: none !important; }
+    /* Porty NESMÍ být display:none — _renderDiagramEdges čte jejich pozici přes
+       getBoundingClientRect a display:none vrací {0,0,0,0} → všechny hrany by vedly
+       do levého horního rohu. visibility:hidden zachová geometrii (rect je správný),
+       porty jsou přesto neviditelné a bez pointer-eventů. */
+    body.sim-with-diagram .diag-port,
+    body.sim-with-diagram .diag-logic-port { visibility: hidden !important; }
+    body.sim-with-diagram #diagram-hint { display: none !important; }
+    body.sim-only #tb-projectname { pointer-events: none; background: transparent; border: none; font-weight: 600; }
+    body.sim-only #toolbar .spacer { flex: 1; }
+    body.sim-only .btn-proj-download { background: #F38F24; color: #fff; }  /* jediná akce zákazníka — primární */
+    body.sim-only #sim-sl-items .sl-menu { display: none !important; }      /* zákazník nesmí editovat (duplikovat/přejmenovat/smazat obrazovku) */
+
+    /* Panel komentáře v simulaci */
+    #sim-comment-panel { padding: 8px 10px; border-top: 1px solid #2d3748; background: #1f2740; }
+    #sim-comment-panel label { display: block; font-size: 11px; color: #a0aec0; margin-bottom: 4px; }
+    #sim-comment-text { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical;
+      background: #12121e; color: #e2e8f0; border: 1px solid #4a5568; border-radius: 4px; padding: 6px 8px; font-size: 12px; font-family: inherit; }
+    #sim-comment-text:focus { border-color: #3182ce; outline: none; }
+    .sl-comment-badge { margin-left: 4px; font-size: 11px; }
+    #sim-tts-row { margin-bottom: 8px; }
+    #sim-tts-value { display: block; background: #12121e; border: 1px solid #2d3748;
+      border-radius: 4px; padding: 6px 8px; font-size: 12px; color: #e2e8f0;
+      white-space: pre-wrap; word-break: break-word; }
+
+  </style>
+</head>
+<body>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <h1>mySTOCK Studio</h1>
+    <div class="spacer"></div>
+    <button id="btn-undo" class="btn btn-undo" onclick="undo()" disabled title="Ctrl+Z">&#8629; Undo</button>
+    <button id="btn-redo" class="btn btn-undo" onclick="redo()" disabled title="Ctrl+Y">&#8631; Redo</button>
+	<span style="color:#4a5568;margin:0 4px;">|</span>
+	<button class="btn btn-import" onclick="openTemplatesModal()">&#128196; Šablony</button>
+	<span style="color:#4a5568;margin:0 4px;">|</span>
+    <!-- "Validovat XSD" tlačítko skryto; volat lze přes validateAndShow() z konzole / klávesové zkratky -->
+    <!-- <button class="btn btn-validate" onclick="validateAndShow()">&#10003; Validovat XSD</button> -->
+    <div class="btn-group" id="import-group">
+      <button class="btn btn-import btn-group-toggle" onclick="toggleBtnGroup('import-group')">📥 Import</button>
+      <div class="btn-group-menu">
+        <div class="btn-group-section-hdr">📄 XML</div>
+        <button onclick="closeBtnGroup('import-group');openImportModal()">Import XML</button>
+        <button onclick="closeBtnGroup('import-group');importMultiXML()">Import XML (multi)</button>
+        <div class="btn-group-section-hdr">🗄 SQL</div>
+        <button onclick="closeBtnGroup('import-group');openImportSQLModal()">Import SQL</button>
+        <button onclick="closeBtnGroup('import-group');importMultiSQL()">Import SQL (multi)</button>
+        <div class="btn-group-section-hdr">📦 YAML</div>
+        <button onclick="closeBtnGroup('import-group');importYAML()">Import YAML</button>
+        <div class="btn-group-section-hdr">🗺 Mermaid</div>
+        <button onclick="closeBtnGroup('import-group');importMermaid()">Import Mermaid</button>
+        <div class="btn-group-section-hdr">📜 Automatické testy</div>
+        <button onclick="closeBtnGroup('import-group');importTaSqlLog()">Import TA SQL log</button>
+        <div class="btn-group-section-hdr">🌐 HTML log</div>
+        <button onclick="closeBtnGroup('import-group');importHtmlLog()">Import HTML log</button>
+        <div class="btn-group-section-hdr">💬 Komentáře</div>
+        <button onclick="closeBtnGroup('import-group');importCommentsFromProject()">Importovat komentáře ze simulace</button>
+      </div>
+    </div>
+    <div class="btn-group" id="export-group">
+      <button class="btn btn-copy btn-group-toggle" onclick="toggleBtnGroup('export-group')">📤 Export</button>
+      <div class="btn-group-menu">
+        <div class="btn-group-section-hdr">📄 XML</div>
+        <button onclick="closeBtnGroup('export-group');exportCopy()">📋 Kopírovat XML</button>
+        <button onclick="closeBtnGroup('export-group');exportDownload()">⬇ Stáhnout XML</button>
+        <div class="btn-group-section-hdr">🗄 SQL</div>
+        <button onclick="closeBtnGroup('export-group');exportCopySQL()">📋 Kopírovat SQL</button>
+        <button onclick="closeBtnGroup('export-group');exportDownloadSQL()">⬇ Stáhnout SQL</button>
+        <div class="btn-group-section-hdr">📦 YAML</div>
+        <button onclick="closeBtnGroup('export-group');exportCopyYAML()">📋 Kopírovat YAML</button>
+        <button onclick="closeBtnGroup('export-group');exportDownloadYAML()">⬇ Stáhnout YAML</button>
+        <div class="btn-group-section-hdr">📄 PDF</div>
+        <button onclick="closeBtnGroup('export-group');PDF_EXPORT.openExportDialog()">⬇ Stáhnout PDF…</button>
+        <div class="btn-group-section-hdr">&#9654; Simulace</div>
+        <button onclick="closeBtnGroup('export-group');openExportSimModal()"
+          title="Vygenerovat samostatný HTML soubor pro zákazníka (simulace, volitelně i read-only graf procesu)">&#128230; Export simulace…</button>
+      </div>
+    </div>
+    <span style="color:#4a5568;margin:0 4px;">|</span>
+    <button class="btn btn-new-project" onclick="newProject()">🆕 Nový projekt</button>
+    <button class="btn btn-proj-save-file" onclick="saveProjectToFile()">💾 Uložit projekt</button>
+    <button class="btn btn-proj-save-as" onclick="saveProjectAs()">💾 Uložit jako…</button>
+    <button class="btn btn-proj-download" onclick="saveProject()">⬇️ Stáhnout projekt</button>
+    <button class="btn btn-proj-load" onclick="loadProject()">📂 Načíst projekt</button>
+    <span class="recent-wrap" style="position:relative;display:inline-block;">
+      <button class="btn btn-proj-recent" onclick="toggleRecentMenu(event)">🕘 Poslední</button>
+      <div id="recent-menu" class="recent-menu" style="display:none;"></div>
+    </span>
+    <div class="mode-toggle">
+      <button id="btn-mode-editor"     class="mode-toggle-btn active"   onclick="setEditorMode('editor')">✏ Editor</button>
+      <button id="btn-mode-diagram"    class="mode-toggle-btn inactive" onclick="setEditorMode('diagram')">🗺 Diagram</button>
+      <button id="btn-mode-simulation" class="mode-toggle-btn inactive" onclick="setEditorMode('simulation')">&#9654; Simulace</button>
+    </div>
+    <button id="help-btn" title="Klávesy a akce (?)" onclick="openHelpModal()">?</button>
+  </div>
+
+  <!-- Toolbar fields -->
+  <div id="toolbar-fields">
+    <span class="tf-label">Projekt:</span>
+    <input id="tb-projectname" type="text" placeholder="Název projektu..."
+      oninput="APP.projectName = this.value.trim() || null; _scheduleAutosave();"
+      style="width:150px;"/>
+    <span id="tb-screen-fields">
+    <span class="tf-sep">|</span>
+    <span class="tf-label">Název okna:</span>
+    <input id="tb-screenname" type="text" placeholder="Vlastní název..."
+      oninput="if(APP.model){ APP.model.screenName = this.value.trim() || null; renderScreenList(); _refreshDiagramThumbnail(APP.currentScreenIdx); _scheduleSnapshot(); }"
+      style="width:150px;"/>
+    <span class="tf-sep">|</span>
+    <span class="tf-label">ProcCode:</span>
+    <input id="tb-proccode" type="text" placeholder="dbo."
+      oninput="if(APP.model){ APP.model.procCode = this.value || null; _scheduleSnapshot(); }"
+      style="width:220px;"/>
+    <span class="tf-sep">|</span>
+    <span class="tf-label">ScreenType:</span>
+    <input id="tb-screentype" type="text" placeholder="20"
+      oninput="if(APP.model){ APP.model.screenType = this.value || '20'; renderCanvas(APP.model); }"
+      style="width:60px;"/>
+    <span class="tf-sep">|</span>
+    <span class="tf-label">Barva okna:</span>
+    <select id="tb-screenbackcolor" title="Barva horního baru obrazovky (@ScreenBackColor)"
+      onchange="if(APP.model){ APP.model.screenBackColor = this.value || null; renderCanvas(APP.model); _refreshDiagramThumbnail(APP.currentScreenIdx); _scheduleSnapshot(); }"
+      style="width:110px;">
+      <option value="">— bez barvy —</option>
+      <option value="yellow" style="background:#FDD734;color:#000;">yellow</option>
+      <option value="red"    style="background:#E14848;color:#fff;">red</option>
+      <option value="blue"   style="background:#0D7DE5;color:#fff;">blue</option>
+      <option value="green"  style="background:#1AB092;color:#fff;">green</option>
+      <option value="purple" style="background:#794CA9;color:#fff;">purple</option>
+      <option value="grey"   style="background:#6B6B6B;color:#fff;">grey</option>
+      <option value="teal"   style="background:#38ABC2;color:#fff;">teal</option>
+    </select>
+    <span class="tf-sep">|</span>
+    <span class="tf-label">Orientace:</span>
+    <select id="tb-orientation" title="Orientace okna (jen náhled v nástroji; ukládá se do projektu)"
+      onchange="if(APP.model){ APP.model.orientation = this.value || null; renderCanvas(APP.model); _refreshDiagramThumbnail(APP.currentScreenIdx); _scheduleSnapshot(); }"
+      style="width:110px;">
+      <option value="">na výšku</option>
+      <option value="landscape">na šířku</option>
+    </select>
+    </span>
+  </div>
+
+  <!-- Main -->
+  <div id="main">
+
+    <!-- Screen List -->
+    <div id="screen-list-panel">
+      <div class="sl-header">
+        <span>Obrazovky</span>
+        <button class="sl-sort-btn" onclick="sortScreensByName()" title="Seřadit dle názvu">↕</button>
+      </div>
+      <input id="sl-search" type="text" placeholder="hledat…" oninput="filterScreenList(this.value)" title="Hledat dle názvu nebo procCode">
+      <div id="screen-list-items">
+        <!-- injected by renderScreenList() -->
+      </div>
+      <button class="sl-add-btn" onclick="addScreen()" title="Přidat obrazovku">＋ přidat obrazovku</button>
+    </div>
+
+    <div id="screen-list-resizer" class="panel-resizer" title="Táhnout pro změnu šířky"></div>
+
+    <!-- Palette -->
+    <div id="palette">
+      <div class="pal-label">ADD</div>
+      <div class="pal-item" onclick="addItem('LabelItem')"    title="Label" style="display:none">    <div class="pi-icon">T</div><div class="pi-label">Label</div></div>
+      <div id="pal-btn-textbox" class="pal-item" onclick="addItem('TextBoxItem')"  title="TextBox">  <div class="pi-icon">&#9999;</div><div class="pi-label">Text</div></div>
+      <div id="pal-btn-button" class="pal-item" onclick="addItem('ButtonItem')"   title="Button">   <div class="pi-icon">&#9634;</div><div class="pi-label">Button</div></div>
+      <div class="pal-item" onclick="addItem('ComboBoxItem')" title="ComboBox"> <div class="pi-icon">&#9660;</div><div class="pi-label">Combo</div></div>
+      <div class="pal-item" onclick="addItem('ListViewItem')" title="ListView"> <div class="pi-icon">&#9776;</div><div class="pi-label">List</div></div>
+      <div class="pal-bottom">
+        <div class="pal-label">MENU</div>
+        <div class="pal-item" onclick="openMenuEditor()" title="Menu editor"><div class="pi-icon">&#9881;</div></div>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-area">
+      <div id="screen-type-bar" style="display:none">
+        <!-- removed – ScreenType is now in toolbar -->
+      </div>
+      <div id="pda-device">
+        <div class="pda-speaker"><div class="pda-speaker-bar"></div></div>
+        <div id="pda-screen">
+          <div id="pda-actionbar">
+            <div class="ab-title" id="ab-title">—</div>
+            <div class="ab-lang">CZ</div>
+            <span class="ab-hamburger" id="ab-hamburger" onclick="toggleCoreMenu()" title="Menu">&#9776;</span>
+          </div>
+          <div id="pda-content">
+            <!-- injected by renderCanvas() -->
+          </div>
+        </div>
+        <div class="pda-home"><div class="pda-home-btn"></div></div>
+      </div>
+    </div>
+
+    <!-- Property Panel Resize Handle -->
+    <div id="prop-resize-handle" title="Přetáhni pro změnu šířky panelu"></div>
+
+    <!-- Property Panel -->
+    <div id="prop-panel">
+      <div id="prop-header">
+        <div class="ph-info">
+          <div class="ph-type" id="ph-type">—</div>
+          <div class="ph-code" id="ph-code">Vyber prvek</div>
+        </div>
+        <button class="ph-delete" id="ph-delete" title="Smazat prvek (Delete)" onclick="deleteSelectedItem()">&#128465; Smazat</button>
+      </div>
+      <div id="prop-empty"><div class="prop-empty-hint">Klikni na prvek v náhledu</div></div>
+      <div id="prop-form" style="display:none;"></div>
+      <div id="prop-footer">&#8801; Přetáhni pro změnu pořadí</div>
+    </div>
+
+  </div>
+
+  <!-- Diagram Mode -->
+  <div id="diagram-area" style="display:none; flex:1; overflow:hidden; position:relative; background:#1a2035;">
+    <!-- Left panel (screen list clone) -->
+    <div id="diagram-screen-panel" style="width:140px;background:#111827;border-right:1px solid #2d3748;display:flex;flex-direction:column;padding:6px 3px;gap:3px;overflow-y:auto;flex-shrink:0;position:absolute;left:0;top:0;bottom:0;z-index:10;">
+      <div class="sl-header">Obrazovky</div>
+      <input id="diag-sl-search" type="text" placeholder="hledat…"
+        oninput="_diagFilterScreenList(this.value)"
+        title="Hledat dle názvu nebo procCode">
+      <div id="diagram-screen-list"></div>
+      <!-- Paleta logických uzlů -->
+      <div id="diagram-logic-palette" style="padding:8px 0;border-top:1px solid #2a2a4a;margin-top:8px;">
+        <div style="font-size:9px;color:#666;text-transform:uppercase;letter-spacing:1px;padding:0 10px 6px;">Logika</div>
+
+        <!-- Draggable bloky -->
+        <div id="palette-process"
+             data-logic-type="process"
+             style="margin:0 8px 6px;background:#0d1f0d;border:2px solid #4caf50;border-radius:8px;padding:8px 10px;cursor:grab;display:flex;align-items:center;gap:8px;">
+          <span style="color:#4caf50;font-size:14px;">⚙</span>
+          <div>
+            <div style="color:#e8f5e9;font-size:11px;font-weight:600;">Proces</div>
+            <div style="color:#666;font-size:9px;">táhni na plátno</div>
+          </div>
+        </div>
+
+        <div id="palette-condition"
+             data-logic-type="condition"
+             style="margin:0 8px 10px;background:#1f1400;border:2px solid #f0a500;border-radius:8px;padding:8px 10px;cursor:grab;display:flex;align-items:center;gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 16 16" style="flex-shrink:0;">
+            <rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="#f0a500" stroke-width="1.5" transform="rotate(45 8 8)"/>
+          </svg>
+          <div>
+            <div style="color:#fff3cd;font-size:11px;font-weight:600;">Podmínka</div>
+            <div style="color:#666;font-size:9px;">táhni na plátno</div>
+          </div>
+        </div>
+
+        <!-- Seznam přidaných uzlů -->
+        <div style="font-size:9px;color:#666;text-transform:uppercase;letter-spacing:1px;padding:0 10px 4px;">Přidané uzly</div>
+        <div id="diagram-logic-list"></div>
+      </div>
+      <!-- Filtr šipek dle tlačítek -->
+      <div id="diagram-edge-filter" style="border-top:1px solid #2a2a4a;margin-top:8px;padding:6px 0;">
+        <div style="font-size:9px;color:#666;text-transform:uppercase;letter-spacing:1px;padding:0 10px 6px;display:flex;align-items:center;justify-content:space-between;">
+          <span>Filtr šipek</span>
+          <span id="diag-edge-filter-toggle" style="font-size:8px;color:#63b3ed;cursor:pointer;text-transform:none;letter-spacing:0;" onclick="_diagToggleEdgeFilterAll()" title="Zobrazit/skrýt vše">vše</span>
+        </div>
+        <div id="diagram-edge-filter-list" style="display:flex;flex-direction:column;gap:2px;padding:0 6px;max-height:180px;overflow-y:auto;"></div>
+      </div>
+      <button class="sl-add-btn diag-edit-only" onclick="addScreen()" style="margin-top:auto;">＋ přidat obrazovku</button>
+      <div style="border-top:1px solid #2d3748;padding-top:6px;display:flex;flex-direction:column;gap:4px;">
+        <button class="sl-tool-btn" onclick="diagramZoom(1.2)" title="Přiblížit">🔍 přiblížit</button>
+        <button class="sl-tool-btn" onclick="diagramZoom(1/1.2)" title="Oddálit">🔎 oddálit</button>
+        <button class="sl-tool-btn" onclick="diagramFit()" title="Zobrazit vše">⊡ zobrazit vše</button>
+        <button type="button" onclick="addLogicNodeAtCenter('process')"
+                title="Přidat procesní uzel"
+                class="diag-edit-only"
+                style="font-size:11px;font-weight:600;padding:6px 8px;border-radius:4px;border:1px solid #4caf50;background:#0d1f0d;color:#7fdc83;cursor:pointer;text-align:left;transition:background 0.12s;"
+                onmouseover="this.style.background='#143d18'"
+                onmouseout="this.style.background='#0d1f0d'">
+          ＋⚙ procesní uzel
+        </button>
+        <button type="button" onclick="addLogicNodeAtCenter('condition')"
+                title="Přidat podmínkový uzel"
+                class="diag-edit-only"
+                style="font-size:11px;font-weight:600;padding:6px 8px;border-radius:4px;border:1px solid #f0a500;background:#1f1400;color:#ffd866;cursor:pointer;text-align:left;transition:background 0.12s;"
+                onmouseover="this.style.background='#3a2700'"
+                onmouseout="this.style.background='#1f1400'">
+          ＋◇ podmínkový uzel
+        </button>
+        <button type="button" onclick="autoLayoutDiagram()"
+                title="Automatické rozložení diagramu"
+                class="diag-edit-only"
+                style="font-size:11px;font-weight:500;padding:6px 8px;border-radius:4px;border:1px solid #63b3ed;background:#1a202c;color:#90cdf4;cursor:pointer;text-align:left;transition:background 0.12s;"
+                onmouseover="this.style.background='#2d3f54'"
+                onmouseout="this.style.background='#1a202c'">
+          ⟳ auto-layout
+        </button>
+      </div>
+    </div>
+    <!-- Resize handle for left panel -->
+    <div id="diagram-panel-resizer" style="position:absolute;left:140px;top:0;bottom:0;width:5px;cursor:col-resize;z-index:11;background:transparent;" title="Táhni pro změnu šířky panelu"></div>
+    <!-- Canvas -->
+    <div id="diagram-canvas" style="position:absolute;left:140px;right:0;top:0;bottom:0;overflow:hidden;cursor:default;">
+      <div id="diagram-cards" style="position:absolute;left:0;top:0;transform-origin:0 0;"></div>
+      <svg id="diagram-svg" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;">
+        <defs>
+          <marker id="arr-blue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#3182ce"/></marker>
+          <marker id="arr-red"  markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#e53e3e"/></marker>
+          <marker id="arr-gray" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#718096"/></marker>
+        </defs>
+      </svg>
+      <div id="diag-view-options" style="position:absolute;top:8px;right:8px;z-index:20;">
+        <div class="mode-toggle diag-edit-only" style="margin-left:0;">
+          <button id="diag-routing-curved" class="mode-toggle-btn active"   onclick="setEdgeRouting('curved')"     title="Zakřivené čáry">∿ Křivky</button>
+          <button id="diag-routing-ortho"  class="mode-toggle-btn inactive" onclick="setEdgeRouting('orthogonal')" title="Pravoúhlé čáry">⊾ Pravé úhly</button>
+        </div>
+        <div class="mode-toggle" style="margin-left:0;margin-top:6px;">
+          <button id="diag-comments-toggle" class="mode-toggle-btn inactive"
+                  onclick="toggleDiagramComments()"
+                  title="Zobrazit komentáře u všech obrazovek">💬 Komentáře</button>
+        </div>
+      </div>
+      <div id="diag-connect-hint" style="display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:50;background:#2d3748;color:#fff;padding:6px 14px;border-radius:6px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.35);">
+        Klikni na cíl spojení &nbsp;·&nbsp; <b id="diag-connect-hint-list" style="cursor:pointer;text-decoration:underline;">L = vybrat ze seznamu</b> &nbsp;·&nbsp; Esc = zrušit
+      </div>
+      <div id="diagram-hint" style="position:absolute;bottom:8px;right:8px;font-size:9px;color:rgba(255,255,255,0.25);pointer-events:none;">
+        🖱 tažení pozadí = pan &nbsp;|&nbsp; scroll = zoom &nbsp;|&nbsp; ● = port (táhni na cíl, nebo klik = spojení na 2 kroky, L = ze seznamu) &nbsp;|&nbsp; klik na kartu = editovat
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulation Area -->
+  <div id="simulation-area" style="display:none;">
+    <div id="sim-screen-list">
+      <div class="sl-header">Obrazovky</div>
+      <input id="sim-sl-search" type="text" placeholder="Hledat…" autocomplete="off"
+        oninput="_simScreenFilter = this.value.toLowerCase(); _simRenderScreenList();">
+      <div id="sim-sl-items"></div>
+    </div>
+    <div id="sim-screen-list-resizer" class="panel-resizer" title="Táhnout pro změnu šířky"></div>
+    <div id="sim-main">
+      <div id="sim-topbar">
+        <button id="sim-back-btn" disabled onclick="_simBack()" title="Zpět">&#8592; Zpět</button>
+        <div id="sim-breadcrumb"></div>
+        <button id="sim-reset-btn" onclick="_simReset()" title="Začít znovu od první obrazovky">&#8635; Reset</button>
+      </div>
+      <div id="sim-canvas">
+        <div id="sim-pda-wrap"></div>
+      </div>
+      <div id="sim-comment-panel">
+        <div id="sim-tts-row" style="display:none;">
+          <label>&#128266; Text k přečtení</label>
+          <span id="sim-tts-value"></span>
+        </div>
+        <label for="sim-comment-text">&#128172; Komentář k tomuto oknu</label>
+        <textarea id="sim-comment-text" placeholder="Napište poznámku k této obrazovce…"
+          oninput="_simSetComment(this.value)"></textarea>
+      </div>
+    </div>
+  </div>
+  <!-- Skrytý stash pro #pda-device při zobrazení logic uzlu — zachovává element v DOM -->
+  <div id="sim-pda-stash" style="display:none;"></div>
+
+  <!-- Simulation choice modal -->
+  <div class="modal-overlay" id="sim-choice-modal">
+    <div class="modal" style="width:360px;">
+      <h2>Vyberte cestu</h2>
+      <p style="font-size:11px;color:#718096;margin-bottom:12px;">Z tlačítka vede více přechodů. Vyberte kam chcete přejít:</p>
+      <div id="sim-choice-list"></div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('sim-choice-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="connect-picker-modal">
+    <div class="modal" style="width:420px;max-height:70vh;display:flex;flex-direction:column;">
+      <h2>Vyber cíl spojení</h2>
+      <input id="connect-picker-search" type="text" placeholder="Hledat obrazovku / alias…"
+             style="width:100%;padding:6px 8px;margin-bottom:8px;box-sizing:border-box;"
+             oninput="_renderConnectPicker()">
+      <div id="connect-picker-list" style="overflow-y:auto;flex:1;"></div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('connect-picker-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- XML/SQL Editor Panel -->
+  <div id="xml-bar">
+    <span class="xb-title" id="xml-bar-arrow" onclick="toggleXmlPanel()" style="cursor:pointer;">▼ XML / SQL</span>
+    <div class="panel-tabs" style="margin-left:8px;">
+      <button class="panel-tab active" id="tab-xml" onclick="switchPanelTab('xml',event)">XML</button>
+      <button class="panel-tab" id="tab-sql" onclick="switchPanelTab('sql',event)">SQL</button>
+      <button class="panel-tab" style="display:none;" id="tab-builder" onclick="switchPanelTab('builder',event)">📄 HTML Builder</button>
+    </div>
+    <span id="autosave-indicator" class="autosave-indicator" style="margin-left:auto;margin-right:12px;"></span>
+    <span class="xb-status ok" id="xml-status">✓ OK</span>
+  </div>
+  <div id="xml-panel">
+    <div id="sql-banners"></div>
+    <textarea id="xml-textarea" spellcheck="false" autocomplete="off"
+      placeholder="Načti nebo vytvoř definici..."
+      oninput="onXmlInput()"></textarea>
+    <textarea id="sql-textarea" spellcheck="false" autocomplete="off"
+      placeholder="select dbo.yb7_fn_ret_proc6(...)&#10;+ '&lt;UIElements&gt;'&#10;+ dbo.yb7_fn_text(...)&#10;..."
+      oninput="onSqlInput()"></textarea>
+    <div id="xml-error-msg"></div>
+  </div>
+
+  <div id="builder-panel">
+    <div class="builder-body">
+      <div class="builder-left">
+        <div class="builder-section">
+          <div class="builder-section-title">Přidat blok</div>
+          <div class="builder-palette">
+            <button class="builder-pal-btn bpb-heading" onclick="addBuilderBlock('heading')">+ Nadpis</button>
+            <button class="builder-pal-btn bpb-table"   onclick="addBuilderBlock('table2')">+ Tabulka</button>
+            <button class="builder-pal-btn bpb-error"   onclick="addBuilderBlock('error')">+ Chyba</button>
+            <button class="builder-pal-btn bpb-success" onclick="addBuilderBlock('success')">+ OK</button>
+            <button class="builder-pal-btn bpb-html"    onclick="addBuilderBlock('html')">+ HTML</button>
+            <button class="builder-pal-btn bpb-image"   onclick="addBuilderBlock('image')">+ Obrázek</button>
+          </div>
+        </div>
+        <div class="builder-section">
+          <div class="builder-section-title">Import SQL</div>
+          <div class="builder-import-row">
+            <input id="builder-import-input" placeholder="Vlož SQL string z DB…" />
+            <button onclick="importBuilderSQL()">Načíst</button>
+          </div>
+        </div>
+        <div class="builder-block-list" id="builder-block-list"></div>
+        <div id="builder-edit-form"></div>
+      </div>
+      <div class="builder-right">
+        <div class="builder-preview-header">
+          Náhled PDA
+          <span id="builder-preview-status" style="font-weight:normal;text-transform:none;font-size:9px;color:#4a5568;"></span>
+        </div>
+        <div class="builder-preview-body" id="builder-preview-body"></div>
+        <div class="builder-sql-bar">
+          <div class="builder-sql-output" id="builder-sql-output"></div>
+          <button class="builder-sql-copy" onclick="copyBuilderSQL()">📋 Kopírovat SQL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import modal -->
+  <div class="modal-overlay" id="import-modal">
+    <div class="modal">
+      <h2>Import XML</h2>
+      <p style="font-size:11px;color:#718096;margin-bottom:8px;">Vlož XML definici nebo načti soubor:</p>
+      <input type="file" accept=".xml" id="import-file" style="margin-bottom:8px;font-size:11px;" onchange="handleFileImport(event)"/>
+      <textarea id="import-textarea" placeholder="&lt;UIDefinition xmlns=&quot;...&quot; ProcCode=&quot;dbo.&quot; ScreenType=&quot;80&quot; ExtendedParameters=&quot;1&quot;&gt;&#10;  &lt;UIElements&gt;...&lt;/UIElements&gt;&#10;  &lt;Menu RightMenuButtonCode=&quot;Button_Esc&quot;&gt;...&lt;/Menu&gt;&#10;&lt;/UIDefinition&gt;"></textarea>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('import-modal')">Zrušit</button>
+        <button class="btn-ok"     onclick="confirmImport()">Načíst</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu editor modal -->
+  <div class="modal-overlay" id="menu-modal">
+    <div class="modal" style="width:560px;">
+      <h2>Menu editor</h2>
+      <div style="display:flex;gap:12px;margin-bottom:12px;font-size:11px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="me-swkb"/> ShowSWKeyboard</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#718096;">RightMenuButtonCode:</span>
+          <input type="text" id="me-rmbc" style="border:1px solid #e2e8f0;border-radius:4px;padding:3px 6px;font-size:11px;width:120px;"/>
+        </div>
+      </div>
+      <p style="font-size:10px;color:#718096;margin-bottom:6px;text-transform:uppercase;font-weight:600;">Menu položky</p>
+      <div id="menu-items-list"></div>
+      <button class="menu-add-btn" onclick="addMenuItem()">+ Přidat položku</button>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="cancelMenuEditor()">Zrušit</button>
+        <button class="btn-ok"     onclick="confirmMenuEditor()">Uložit menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import SQL modal -->
+  <div class="modal-overlay" id="import-sql-modal">
+    <div class="modal">
+      <h2>Import SQL</h2>
+      <p style="font-size:11px;color:#718096;margin-bottom:8px;">Vlož SQL string s voláními dbo.yb7_fn_* funkcí:</p>
+      <textarea id="import-sql-textarea" placeholder="dbo.yb7_fn_ret_proc6('dbo.%PROCCODE%','%SCREENTYPE%',NULL,NULL,NULL,NULL,NULL)&#10;+ '&lt;UIElements&gt;'&#10;+ dbo.yb7_fn_text(...)&#10;..."></textarea>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('import-sql-modal')">Zrušit</button>
+        <button class="btn-ok"     onclick="confirmImportSQL()">Načíst</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Validation modal -->
+  <div class="modal-overlay" id="validation-modal">
+    <div class="modal" style="width:540px;">
+      <h2>XSD Validace — UIDefinition.xsd</h2>
+      <div id="validation-content"></div>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="closeModal('validation-modal')">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Templates modal -->
+  <div class="modal-overlay" id="templates-modal">
+    <div class="modal" style="width:900px;max-width:calc(100vw - 32px);max-height:85vh;display:flex;flex-direction:column;">
+      <h2 id="templates-modal-title">&#128196; Šablony obrazovek</h2>
+      <div class="tpl-tabs">
+        <button class="tpl-tab active" id="tpl-tab-builtin" onclick="switchTemplateTab('builtin')">Standardní</button>
+        <button class="tpl-tab" id="tpl-tab-user" onclick="switchTemplateTab('user')">Vlastní</button>
+      </div>
+      <div class="tpl-body">
+        <!-- Levý panel: seznam šablon -->
+        <div class="tpl-list-panel">
+          <!-- Vestavěné -->
+          <div id="tpl-panel-builtin">
+            <div class="tpl-grid" id="tpl-grid-builtin"></div>
+          </div>
+          <!-- Vlastní -->
+          <div id="tpl-panel-user" style="display:none;">
+            <button class="tpl-save-btn" onclick="openSaveAsTemplateDialog()">&#43; Uložit aktuální jako šablonu</button>
+            <div class="tpl-grid" id="tpl-grid-user"></div>
+            <div class="tpl-footer">
+              <button class="btn btn-import" onclick="document.getElementById('tpl-import-file').click()">&#128194; Importovat JSON</button>
+              <input type="file" id="tpl-import-file" accept=".json" style="display:none" onchange="importUserTemplates(event)"/>
+              <button class="btn btn-dl" id="btn-tpl-export" onclick="exportUserTemplates()">&#8595; Exportovat JSON</button>
+            </div>
+          </div>
+        </div>
+        <!-- Pravý panel: náhled -->
+        <div class="tpl-preview-panel" id="tpl-preview-panel">
+          <div id="tpl-preview-empty" class="tpl-preview-empty">Klikněte na šablonu<br>pro zobrazení náhledu</div>
+          <div id="tpl-preview-pda-wrap" class="tpl-preview-pda-wrap" style="display:none;"></div>
+          <div id="tpl-preview-name" class="tpl-preview-name" style="display:none;"></div>
+          <button class="btn-tpl-use" id="tpl-preview-use-btn" style="display:none;" onclick="useTplSelected()">Použít šablonu</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="_addScreenPending=false;closeModal('templates-modal')">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save as template mini-dialog -->
+  <div class="modal-overlay" id="save-template-modal">
+    <div class="modal" style="width:380px;">
+      <h2>Uložit jako šablonu</h2>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:#4a5568;display:block;margin-bottom:3px;">Název šablony <span style="color:#e53e3e;">*</span></label>
+        <input type="text" id="tpl-save-name" placeholder="Název šablony"
+          style="width:100%;border:1px solid #e2e8f0;border-radius:4px;padding:6px 8px;font-size:12px;box-sizing:border-box;"/>
+        <div class="tpl-field-error" id="tpl-save-name-error">Název je povinný</div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:#4a5568;display:block;margin-bottom:3px;">Popis (volitelný)</label>
+        <input type="text" id="tpl-save-desc" placeholder="Krátký popis"
+          style="width:100%;border:1px solid #e2e8f0;border-radius:4px;padding:6px 8px;font-size:12px;box-sizing:border-box;"/>
+      </div>
+      <div class="tpl-warn" id="tpl-save-empty-warn">Aktuální obrazovka je prázdná. Přesto uložit?</div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('save-template-modal')">Zrušit</button>
+        <button class="btn-ok" onclick="confirmSaveAsTemplate()">Uložit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Autosave restore modal -->
+  <div class="modal-overlay" id="autosave-restore-modal">
+    <div class="modal" style="width:420px;">
+      <h2>Nalezena neuložená práce</h2>
+      <p style="margin:12px 0 20px;color:#4a5568;">Editor byl zavřen bez uložení.<br>Chcete obnovit předchozí práci?</p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_restoreAutosave()">Obnovit</button>
+        <button class="btn-cancel" onclick="_discardAutosave()">Začít znovu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New project modal -->
+  <div class="modal-overlay" id="new-project-modal">
+    <div class="modal" style="width:420px;">
+      <h2>Nový projekt</h2>
+      <p style="margin:12px 0 20px;color:#4a5568;">Máte neuložené změny. Pokud budete pokračovat, přijdete o rozpracovanou práci.</p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_confirmNewProject()">Zahodit změny</button>
+        <button class="btn-cancel" onclick="closeModal('new-project-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export simulace — volba zahrnutí grafu -->
+  <div class="modal-overlay" id="export-sim-modal">
+    <div class="modal" style="width:440px;">
+      <h2>Export simulace</h2>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin:14px 0 20px;cursor:pointer;color:#2d3748;">
+        <input type="checkbox" id="export-sim-include-diagram" style="margin-top:3px;">
+        <span>Zahrnout i graf procesu <span style="color:#718096;">(jen pro náhled, bez editace)</span></span>
+      </label>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_confirmExportSimulation()">Exportovat</button>
+        <button class="btn-cancel" onclick="closeModal('export-sim-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mermaid YAML question modal -->
+  <div class="modal-overlay" id="mermaid-yaml-modal">
+    <div class="modal" style="width:440px;">
+      <h2>Import YAML obrazovek</h2>
+      <p style="margin:12px 0 20px;color:#4a5568;">Chcete importovat také YAML soubory s definicemi obrazovek? Uzly bez odpovídajícího YAML souboru budou importovány jako logické uzly.</p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_mermaidYamlResolve(true)">Vybrat YAML soubory</button>
+        <button class="btn-cancel" onclick="_mermaidYamlResolve(false)">Přeskočit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mermaid import confirm modal -->
+  <div class="modal-overlay" id="mermaid-import-modal">
+    <div class="modal" style="width:420px;">
+      <h2>Import Mermaid</h2>
+      <p style="margin:12px 0 20px;color:#4a5568;">Máte neuložené změny. Import Mermaid vytvoří nový projekt a přijdete o rozpracovanou práci.</p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_confirmMermaidImport()">Zahodit změny</button>
+        <button class="btn-cancel" onclick="closeModal('mermaid-import-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TA SQL log import modal -->
+  <div class="modal-overlay" id="ta-sql-log-modal">
+    <div class="modal" style="width:460px;">
+      <h2>Import TA SQL log</h2>
+      <p style="margin:8px 0 14px;color:#4a5568;">Načte PROC EXEC log a vytvoří nový projekt s diagramem. Obrazovky a šipky se odvodí z log souboru (ekvivalent <code>tools/ProcExecLogToMermaid.ps1</code>, ale přímo v editoru).</p>
+      <label style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:#2d3748;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="ta-sql-log-merge" checked onchange="_toggleCmpLevel('ta-sql-log', this.checked)">
+        <span>Sjednotit obrazovky se stejným ProcCode <span style="color:#718096;">(doporučeno pro cyklické flowy)</span></span>
+      </label>
+      <div id="ta-sql-log-cmp-group" style="margin:0 0 14px 26px;">
+        <div style="color:#4a5568;font-size:12px;margin-bottom:4px;">Úroveň porovnání:</div>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="ta-sql-log-cmp" value="proc" checked> Jen ProcCode
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Všechna okna stejné procedury se sloučí do jedné obrazovky. Zachová se definice z prvního výskytu.</span>
+        </label>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="ta-sql-log-cmp" value="struct"> ProcCode + struktura a přístupnost
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Okna se sloučí jen když mají stejné prvky a stejnou přístupnost (enabled / visible / checked). Liší-li se např. povolení tlačítka, vznikne samostatná obrazovka.</span>
+        </label>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="ta-sql-log-cmp" value="xml"> ProcCode + celé XML
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Sloučí se jen okna s naprosto stejnou definicí. Jakýkoli rozdíl — včetně hodnot polí a dat — vytvoří samostatnou obrazovku.</span>
+        </label>
+      </div>
+      <p id="ta-sql-log-dirty-warn" style="display:none;margin:10px 0;padding:8px 10px;background:#fef3c7;border-left:3px solid #d97706;color:#78350f;font-size:12px;">
+        ⚠ Máte neuložené změny — import vytvoří nový projekt a přijdete o rozpracovanou práci.
+      </p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_confirmTaSqlLogImport()">Vybrat log soubor…</button>
+        <button class="btn-cancel" onclick="closeModal('ta-sql-log-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTML log import modal -->
+  <div class="modal-overlay" id="html-log-modal">
+    <div class="modal" style="width:480px;">
+      <h2>Import HTML log</h2>
+      <p style="margin:8px 0 14px;color:#4a5568;">Načte HTML log (výstup procedury <code>dbo.yat_fn_lgs_wmsc_pda_log2html</code>) a vytvoří nový projekt s diagramem. UIDefinition XML z každého okna se použije pro plnou definici obrazovky; okna bez XML budou placeholdery.</p>
+      <label style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:#2d3748;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="html-log-merge" checked onchange="_toggleCmpLevel('html-log', this.checked)">
+        <span>Sjednotit obrazovky se stejným ProcCode <span style="color:#718096;">(doporučeno)</span></span>
+      </label>
+      <div id="html-log-cmp-group" style="margin:0 0 14px 26px;">
+        <div style="color:#4a5568;font-size:12px;margin-bottom:4px;">Úroveň porovnání:</div>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="html-log-cmp" value="proc" checked> Jen ProcCode
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Všechna okna stejné procedury se sloučí do jedné obrazovky. Zachová se definice z prvního výskytu.</span>
+        </label>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="html-log-cmp" value="struct"> ProcCode + struktura a přístupnost
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Okna se sloučí jen když mají stejné prvky a stejnou přístupnost (enabled / visible / checked). Liší-li se např. povolení tlačítka, vznikne samostatná obrazovka.</span>
+        </label>
+        <label style="display:block;margin:6px 0;color:#2d3748;font-size:13px;cursor:pointer;">
+          <input type="radio" name="html-log-cmp" value="xml"> ProcCode + celé XML
+          <span style="display:block;margin-left:22px;color:#718096;font-size:11px;">Sloučí se jen okna s naprosto stejnou definicí. Jakýkoli rozdíl — včetně hodnot polí a dat — vytvoří samostatnou obrazovku.</span>
+        </label>
+      </div>
+      <p id="html-log-dirty-warn" style="display:none;margin:10px 0;padding:8px 10px;background:#fef3c7;border-left:3px solid #d97706;color:#78350f;font-size:12px;">
+        ⚠ Máte neuložené změny — import vytvoří nový projekt a přijdete o rozpracovanou práci.
+      </p>
+      <div class="modal-footer">
+        <button class="btn-ok" onclick="_confirmHtmlLogImport()">Vybrat HTML log soubor…</button>
+        <button class="btn-cancel" onclick="closeModal('html-log-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edge edit modal -->
+  <div class="modal-overlay" id="diag-edge-edit-modal">
+    <div class="modal" style="width:360px;">
+      <h2>Editace šipky</h2>
+      <div class="prop-field" id="dee-from-port-row" style="margin-top:10px;display:none;">
+        <label id="dee-from-port-label">Zdrojové tlačítko</label>
+        <div id="dee-from-port-display"
+             style="padding:5px 8px;background:#1f1f35;border-radius:4px;font-size:11px;color:#a0aec0;font-family:monospace;"></div>
+        <select id="dee-from-port-logic" style="width:100%;box-sizing:border-box;padding:5px;font-size:12px;display:none;">
+          <option value="">Auto (dle směru)</option>
+          <option value="n">Horní</option>
+          <option value="e">Pravý</option>
+          <option value="s">Dolní</option>
+          <option value="w">Levý</option>
+        </select>
+      </div>
+      <div class="prop-field" id="dee-to-port-row" style="margin-top:10px;display:none;">
+        <label>Cílový port (logický uzel)</label>
+        <select id="dee-to-port" style="width:100%;box-sizing:border-box;padding:5px;font-size:12px;">
+          <option value="">Auto (dle směru)</option>
+          <option value="n">Horní</option>
+          <option value="e">Pravý</option>
+          <option value="s">Dolní</option>
+          <option value="w">Levý</option>
+        </select>
+      </div>
+      <div class="prop-field" style="margin-top:12px;">
+        <label>Popisek (volitelné přejmenování tlačítka)</label>
+        <input id="dee-label" type="text" placeholder="ponechá se název tlačítka" style="width:100%;box-sizing:border-box;"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();_saveEdgeEdit();}"/>
+      </div>
+      <div class="prop-field" style="margin-top:10px;">
+        <label>Podmínka přechodu (slovně)</label>
+        <textarea id="dee-condition" rows="3" placeholder="např. input pole je prázdné" style="width:100%;box-sizing:border-box;resize:vertical;font-size:11px;padding:4px;border:1px solid #cbd5e0;border-radius:3px;"></textarea>
+      </div>
+      <div class="prop-field" style="margin-top:10px;">
+        <label>Barva šipky</label>
+        <div id="dee-color-swatches" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="dee-swatch" data-color=""
+                  title="Auto (default modrá)"
+                  style="width:44px;height:24px;border-radius:4px;border:2px solid transparent;background:#3182ce;cursor:pointer;font-size:9px;color:#fff;line-height:1;">auto</button>
+          <button type="button" class="dee-swatch" data-ref="from" id="dee-color-from-node"
+                  title="Barva dle zdrojového logického uzlu (živá vazba)"
+                  style="display:none;width:auto;padding:0 8px;height:24px;border-radius:4px;border:2px solid transparent;background:#4caf50;cursor:pointer;font-size:9px;color:#fff;line-height:1;">↤ zdroj. uzel</button>
+          <button type="button" class="dee-swatch" data-ref="to" id="dee-color-to-node"
+                  title="Barva dle cílového logického uzlu (živá vazba)"
+                  style="display:none;width:auto;padding:0 8px;height:24px;border-radius:4px;border:2px solid transparent;background:#4caf50;cursor:pointer;font-size:9px;color:#fff;line-height:1;">↦ cíl. uzel</button>
+          <button type="button" class="dee-swatch" data-color="#e53e3e" title="Červená"   style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#e53e3e;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#38a169" title="Zelená"    style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#38a169;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#3182ce" title="Modrá"     style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#3182ce;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#dd6b20" title="Oranžová"  style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#dd6b20;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#805ad5" title="Fialová"   style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#805ad5;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#319795" title="Tyrkysová" style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#319795;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#718096" title="Šedá"      style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#718096;cursor:pointer;"></button>
+          <button type="button" class="dee-swatch" data-color="#2d3748" title="Tmavá"     style="width:32px;height:24px;border-radius:4px;border:2px solid transparent;background:#2d3748;cursor:pointer;"></button>
+          <input id="dee-color-custom" type="color" class="dee-swatch" title="Vlastní barva"
+                 onclick="_deeSetCustomColor(this.value)"
+                 oninput="_deeSetCustomColor(this.value)"
+                 style="width:32px;height:24px;padding:0;border:2px dashed #888;border-radius:4px;cursor:pointer;background:none;"/>
+        </div>
+      </div>
+      <div class="modal-footer" style="margin-top:16px;justify-content:space-between;">
+        <button type="button" style="background:#e53e3e;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;" onclick="_deleteEdgeFromModal()">Smazat šipku</button>
+        <button type="button" id="dee-straighten-btn" style="display:none;background:#4a5568;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;" onclick="if(_editingEdgeIdx!=null){_straightenEdge(_editingEdgeIdx);} closeModal('diag-edge-edit-modal');">Narovnat</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-cancel" onclick="closeModal('diag-edge-edit-modal')">Zrušit</button>
+          <button type="button" class="btn-ok" onclick="_saveEdgeEdit()">Uložit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: editace logického uzlu -->
+  <div class="modal-overlay" id="diag-logic-edit-modal">
+    <div class="modal" style="width:380px;">
+      <h2>Editace uzlu logiky</h2>
+
+      <!-- Přepínač typu -->
+      <div class="prop-field" style="margin-top:12px;">
+        <label>Typ uzlu</label>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button id="dlm-type-process" type="button"
+            onclick="_dlmSetType('process')"
+            style="flex:1;padding:8px;border-radius:6px;border:2px solid #4caf50;background:#0d1f0d;color:#e8f5e9;cursor:pointer;font-size:12px;">
+            ⚙ Proces
+          </button>
+          <button id="dlm-type-condition" type="button"
+            onclick="_dlmSetType('condition')"
+            style="flex:1;padding:8px;border-radius:6px;border:1px solid #333;background:#1a1a2e;color:#888;cursor:pointer;font-size:12px;">
+            ◇ Podmínka
+          </button>
+        </div>
+      </div>
+
+      <!-- Label -->
+      <div class="prop-field" style="margin-top:10px;">
+        <label>Label</label>
+        <input id="dlm-label" type="text" placeholder="Název uzlu"
+               style="width:100%;box-sizing:border-box;"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();_saveLogicNodeEdit();}"/>
+      </div>
+
+      <!-- Barva -->
+      <div class="prop-field" style="margin-top:10px;">
+        <label>Barva</label>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:6px;" id="dlm-color-swatches">
+          <div class="dlm-swatch" data-color="#4caf50" onclick="_dlmSetColor('#4caf50')"
+               style="width:22px;height:22px;border-radius:50%;background:#4caf50;cursor:pointer;border:2px solid transparent;"></div>
+          <div class="dlm-swatch" data-color="#f0a500" onclick="_dlmSetColor('#f0a500')"
+               style="width:22px;height:22px;border-radius:50%;background:#f0a500;cursor:pointer;border:2px solid transparent;"></div>
+          <div class="dlm-swatch" data-color="#e53935" onclick="_dlmSetColor('#e53935')"
+               style="width:22px;height:22px;border-radius:50%;background:#e53935;cursor:pointer;border:2px solid transparent;"></div>
+          <div class="dlm-swatch" data-color="#5b8dd9" onclick="_dlmSetColor('#5b8dd9')"
+               style="width:22px;height:22px;border-radius:50%;background:#5b8dd9;cursor:pointer;border:2px solid transparent;"></div>
+          <div class="dlm-swatch" data-color="#ab47bc" onclick="_dlmSetColor('#ab47bc')"
+               style="width:22px;height:22px;border-radius:50%;background:#ab47bc;cursor:pointer;border:2px solid transparent;"></div>
+          <input id="dlm-color-custom" type="color" value="#4caf50"
+                 oninput="_dlmSetColor(this.value)"
+                 style="width:22px;height:22px;padding:0;border:1px dashed #666;border-radius:3px;cursor:pointer;background:none;"/>
+        </div>
+      </div>
+
+      <!-- Poznámky -->
+      <div class="prop-field" style="margin-top:10px;">
+        <label>Poznámky</label>
+        <textarea id="dlm-notes" rows="3"
+                  placeholder="Volný popis logiky..."
+                  style="width:100%;box-sizing:border-box;resize:vertical;font-size:11px;padding:4px;border:1px solid #cbd5e0;border-radius:3px;"></textarea>
+      </div>
+
+      <div class="modal-footer" style="margin-top:16px;justify-content:space-between;">
+        <button type="button"
+                style="background:#e53e3e;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-size:12px;"
+                onclick="_deleteLogicNodeFromModal()">Smazat uzel</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-cancel" onclick="closeModal('diag-logic-edit-modal')">Zrušit</button>
+          <button type="button" class="btn-ok" onclick="_saveLogicNodeEdit()">Uložit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF export modal -->
+  <div class="modal-overlay" id="pdf-export-modal">
+    <div class="modal">
+      <h2>Export do PDF</h2>
+      <div class="pdf-form">
+        <div class="pdf-form-row">
+          <label class="lbl">Název projektu</label>
+          <input id="pdf-project-name" type="text" class="pdf-form-input"/>
+        </div>
+        <div class="pdf-form-row">
+          <label class="lbl">Autor</label>
+          <input id="pdf-author" type="text" class="pdf-form-input"/>
+        </div>
+        <div class="pdf-form-row">
+          <label class="lbl">Verze</label>
+          <input id="pdf-version" type="text" class="pdf-form-input" style="max-width:120px;"/>
+          <label class="lbl" style="min-width:50px;">Datum</label>
+          <input id="pdf-date" type="date" class="pdf-form-input"/>
+        </div>
+        <div class="pdf-form-row" style="align-items:flex-start;">
+          <label class="lbl" style="margin-top:5px;">Úvodní text</label>
+          <textarea id="pdf-intro" rows="3" class="pdf-form-input"></textarea>
+        </div>
+
+        <div class="pdf-form-section">Obrazovky</div>
+        <label class="pdf-form-check"><input id="pdf-screens-all" type="checkbox" checked/> Všechny obrazovky</label>
+        <details class="pdf-screens-details">
+          <summary>Výběr jednotlivě</summary>
+          <div id="pdf-screens-list" class="pdf-screens-list"></div>
+        </details>
+
+        <div class="pdf-form-section">Diagram</div>
+        <label class="pdf-form-check"><input type="radio" name="pdf-diagram-strategy" value="autofit" checked/> <span id="pdf-strat-autofit-lbl">Auto-fit + zoom-iny</span></label>
+        <label class="pdf-form-check"><input type="radio" name="pdf-diagram-strategy" value="tiles"/> <span id="pdf-strat-tiles-lbl">Dlaždice s 10% překryvem</span></label>
+        <label class="pdf-form-check"><input type="radio" name="pdf-diagram-strategy" value="clusters"/> <span id="pdf-strat-clusters-lbl">Logické clustery</span></label>
+
+        <div class="pdf-form-section">Výstup</div>
+        <div class="pdf-form-row">
+          <label class="lbl">Název souboru</label>
+          <input id="pdf-filename" type="text" class="pdf-form-input"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ok" id="pdf-generate-btn" onclick="_pdfStartGenerate()">Generovat PDF →</button>
+        <button class="btn-cancel" onclick="closeModal('pdf-export-modal')">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF export progress modal -->
+  <div class="modal-overlay" id="pdf-export-progress">
+    <div class="modal" style="max-width:420px;">
+      <h2>Generuji PDF…</h2>
+      <progress id="pdf-progress-bar" value="0" max="100" style="width:100%;"></progress>
+      <div id="pdf-progress-label" style="margin-top:8px;font-size:13px;color:#4a5568;">Připravuji…</div>
+      <div class="modal-footer" style="margin-top:14px;">
+        <button class="btn-cancel" onclick="_pdfCancelGenerate()">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="modal-overlay" id="help-modal">
+    <div class="modal" style="width:520px;max-height:80vh;overflow:auto;">
+      <h2>⌨ Klávesy a akce</h2>
+      <div id="help-modal-body"></div>
+      <div class="modal-footer">
+        <button onclick="closeModal('help-modal')">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/graphlib@2.1.8/dist/graphlib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <!-- Application scripts -->
+  <script src="js/constants.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/xml-parser.js"></script>
+  <script src="js/xml-serializer.js"></script>
+  <script src="js/sql-parser.js"></script>
+  <script src="js/screen-merge.js"></script>
+  <script src="js/sql-serializer.js"></script>
+  <script src="js/ta-sql-log-parser.js"></script>
+  <script src="js/html-log-parser.js"></script>
+  <script src="js/project-yaml.js"></script>
+  <script src="js/html-builder.js"></script>
+  <script src="js/cond-builder.js"></script>
+  <script src="js/tests.js"></script>
+  <script src="js/canvas.js"></script>
+  <script src="js/canvas-free.js"></script>
+  <script src="js/property-panel.js"></script>
+  <script src="js/menu-editor.js"></script>
+  <script src="js/save-handle-store.js"></script>
+  <script src="js/recent-projects.js"></script>
+  <script src="js/import-export.js"></script>
+  <script src="js/pdf-fonts.js"></script>
+  <script src="js/pdf-render-helpers.js"></script>
+  <script src="js/pdf-export.js"></script>
+  <script src="js/templates-ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/screen-manager.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/diagram-selection.js"></script>
+  <script src="js/help.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/xsd-validation.js"></script>
+</body>
+</html>

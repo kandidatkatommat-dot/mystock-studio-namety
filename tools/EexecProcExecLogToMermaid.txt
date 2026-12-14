@@ -1,0 +1,15 @@
+ Základní spuštění (výstup do ./output)
+
+  .\tools\ProcExecLogToMermaid.ps1 -LogFile "tools\Examples\2026-04-14_10-50-51-vykladka-001.sql"
+
+  S vlastním výstupním adresářem
+
+  .\tools\ProcExecLogToMermaid.ps1 -LogFile "tools\Examples\2026-04-14_10-50-51-vykladka-001.sql" -OutputDir
+  "tools\test-output-1"
+
+  S merge módem (deduplikace obrazovek se stejnou procedurou)
+
+  .\tools\ProcExecLogToMermaid.ps1 -LogFile "tools\Examples\2026-04-14_10-53-46-vykladka-predprijem-all.sql" -OutputDir
+  "tools\test-output-1" -Merge
+
+

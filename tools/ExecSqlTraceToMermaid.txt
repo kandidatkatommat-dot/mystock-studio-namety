@@ -1,0 +1,1 @@
+powershell -ExecutionPolicy Bypass -NoExit -File SqlTraceToMermaid.ps1 -SqlFile "c:\Users\tomaskor\Desktop\TA-vykladka.sql" -Server "BASSUS\SQL2K19" -Database "EMGWMSTA" -OutputDir "./output" 

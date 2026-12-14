@@ -1,0 +1,5 @@
+proc_code: YAT_MENU_SELECTED
+okno_typ: 100
+syntaxe: |-
+  <UIDefinition xmlns = "http://schemas.kvados.cz/2008/08/Ventus.MobileClient/UIDefinition" ProcCode = "dbo.YAT_MENU_SELECTED" ScreenType = "60" ExtendedParameters = "1"  >
+  <UIElements><Label Code="Text_title" Enabled="1" Visible="1" ForeColor="0,0,0" Text="&lt;p align=&quot;left&quot;&gt;&lt;font size=&quot;8&quot; color=&quot;white&quot; class=&quot;font08&quot;&gt;Vyber činnost ze seznamu&lt;/font&gt;&lt;/p&gt;" TextAlign="TopCenter"/><ListView Code="List" Enabled="1" Visible="1" FullRowSelect="1" ViewType="LargeIcon" ImageColumnName="picture" ReturnValueColumnName="code"><Column Code="Label" Text="Název" Width="100" ConfirmEAN="0"/></ListView></UIElements><Menu RightMenuButtonCode="Button_Esc"><MenuItem Code="Button_Esc" Enabled="1" Checked="1" Text="Odhlášení"/><MenuItem Code="Button_Ok" Enabled="0" Text="OK"/><MenuItem Code="Button_End" Enabled="0" Checked="0" Text="Ukončit"/><MenuItem Code="Button_Cust_1" Enabled="0" Checked="0" Text="Párování mobilní tiskárny"/><MenuItem Code="Button_Cust_2" Enabled="0" Checked="0" Text="Moje výkony"/></Menu></UIDefinition>

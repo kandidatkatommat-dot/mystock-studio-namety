@@ -139,6 +139,12 @@ footer{font-size:14px}
 
 /* námet po námete */
 .nm-title{margin-top:2.4em;padding-top:1.2em;border-top:2px solid var(--or);font-size:24px}
+.nm-demo{margin:0 0 16px 104px;display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){.nm-demo{margin-left:0}}
+.demo-btn{display:inline-block;background:var(--or);color:#1b1206;font-weight:600;font-size:14.5px;text-decoration:none;padding:7px 14px;border-radius:8px}
+.demo-btn:hover{filter:brightness(1.08)}
+.demo-btn.alt{background:transparent;color:var(--ord);box-shadow:inset 0 0 0 2px var(--or)}
+.demo-btn small{font-weight:500;opacity:.8}
 .nm{padding:28px 0 34px;border-bottom:1px solid var(--line)}
 .dark .nm{border-bottom-color:#3a4257}
 .nm-h{display:flex;gap:18px;align-items:flex-start;margin-bottom:14px}
@@ -195,6 +201,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <a href="#zistenia">Zistenia</a>
       <a href="#otazky">Otázky</a>
       <a href="#technika">Technika</a>
+      <a href="ukazky.html" style="color:var(--or)">▶ Ukážky</a>
     </div>
     <span class="keys">← → kapitoly</span>
   </div>
@@ -213,6 +220,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
         <div><b>0 B</b><span>rozdiel v XML a SQL výstupe</span></div>
         <div><b>Obojsmerne</b><span>staré projekty v novej verzii a nové v starej</span></div>
       </div>
+      <p style="margin-top:18px"><a class="demo-btn" href="ukazky.html">▶ Živé ukážky ku každému námetu</a></p>
       <div class="todo"><p><b>Čo od teba potrebujem:</b> prejsť <a href="#otazky" style="color:var(--or)">8 otvorených otázok</a> (hlavne formát v3 a chyby N2/N3) a rozhodnúť, čo ide do výroby a v akom poradí.</p></div>
     </div>
     <figure>
@@ -306,6 +314,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;1</span><div>
         <h3 lang="cs">Rozlišení autorů</h3>
         <blockquote class="nm-q" lang="cs">„Dnes je komentář anonymní. Přidat pole pro jméno/podpis osoby. Nemusí být login — stačí volitelné textové pole.“ <cite>— zápis KV-R16733, Pavel Špok, Marek Ondruch</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N01" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Pri písaní komentára je pole „Jméno / podpis“. Prehliadač si meno zapamätá, takže sa zadáva raz.</li><li>Meno sa uloží ku každému komentáru aj odpovedi a ukazuje sa v hlavičke záznamu.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Presne podľa zadania: nepovinné textové pole, žiadne prihlásenie.</li><li>Meno je súčasťou záznamu, nie textu komentára, takže sa pri úprave textu nestratí.</li><li>Rovnako to robia nástroje na spätnú väzbu od klientov (Marker.io, BugHerd): klient komentuje bez účtu.</li></ul><p class="nm-cav"><b>Hranica:</b> Nie je to overená identita. Ak by bolo treba overiť, kto píše, potrebuje to server a účty.</p></div>
@@ -316,6 +325,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;2</span><div>
         <h3 lang="cs">Oddělení komentářů analytik vs. zákazník</h3>
         <blockquote class="nm-q" lang="cs">„Dvě sekce: naše poznámky (při exportu) a místo pro zákazníkovy připomínky. Aby se nepřepisovaly navzájem.“ <cite>— zápis KV-R16733, Marek Ondruch</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N02" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Poznámka analytika k oknu je samostatná a v simulácii len na čítanie.</li><li>Pripomienky sú samostatné záznamy s rolou analytik alebo zákazník. Filtre „Moje připomínky“ a „Od analytika“.</li><li>Strany si záznamy navzájom neprepíšu ani nezmažú.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Rieši príčinu (jedno spoločné pole), nie len vzhľad.</li><li>Dve sekcie zo zadania sú zachované a navyše sa nič neprepíše ani pri importe: nové sa pridá, existujúce sa len aktualizuje (overené: nové 3, aktualizované 1, opakovaný import nič nezdvojí).</li><li>Staré súbory zo simulácie sa naimportujú tiež. Ich text sa uloží ako pripomienka zákazníka.</li></ul></div>
@@ -326,6 +336,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;3</span><div>
         <h3 lang="cs">Časová osa (timestamp)</h3>
         <blockquote class="nm-q" lang="cs">„Aby šlo sledovat průběh diskuze v čase.“ <cite>— zápis KV-R16733, Pavel Špok</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N03" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Každý komentár a odpoveď má dátum a čas vzniku, vyriešenie má meno a čas.</li><li>Diskusia je zoradená podľa času, odpovede sú pod komentárom, na ktorý reagujú.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Čas sa ukladá automaticky, nedá sa zabudnúť ani prepísať.</li><li>Po zlúčení pripomienok od viacerých ľudí poradie stále sedí.</li></ul></div>
@@ -336,6 +347,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;4</span><div>
         <h3 lang="cs">Přesun panelu komentářů</h3>
         <blockquote class="nm-q" lang="cs">„Dole pod obrazovkou je to malé a nešťastné. Přesunout doprava do sloupce.“ <cite>— zápis KV-R16733, Jan Drda, Pavel Sýkora, Vít Satke</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N04" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Diskusia je v pravom stĺpci na celú výšku okna.</li><li>Šírka stĺpca sa dá ťahať myšou a prehliadač si ju zapamätá.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Bočný panel s komentármi je zaužívaný vo Worde aj vo Figme, ľudia ho poznajú.</li><li>Telefón zostáva v strede a nič ho nezakrýva. Dlhšia diskusia sa zmestí bez posúvania malého poľa.</li></ul></div>
@@ -346,6 +358,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;5</span><div>
         <h3 lang="cs">Vlákna diskuze</h3>
         <blockquote class="nm-q" lang="cs">„Jako poznámky ve Wordu: klikneš na okno, vidíš komentáře od různých lidí řazené v čase. Vidíš, že na okně jsou 4 poznámky, klikneš a rozbalíš je.“ <cite>— zápis KV-R16733, Marek Ondruch</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N05" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Na každý komentár sa dá odpovedať, odpoveď je vo vlákne pod ním.</li><li>Pri každom okne v zozname aj v diagrame je odznak s počtom otvorených pripomienok, v paneli súhrn.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Je to presne vzor z Wordu, na ktorý zápis odkazuje.</li><li>Odznak počíta otvorené pripomienky, nie všetky. Analytik tak hneď vidí, kde ešte treba niečo riešiť.</li></ul></div>
@@ -356,6 +369,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;6</span><div>
         <h3 lang="cs">Stav komentáře</h3>
         <blockquote class="nm-q" lang="cs">„Možnost označit připomínku jako vypořádanou.“ <cite>— zápis KV-R16733, Marek Ondruch</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N06" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a> <a class="demo-btn alt" href="../index.html?ukazka=N06B" target="_blank" rel="noopener">▶ Návrat pripomienok k analytikovi <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Tlačidlo „Vyřešit“ označí pripomienku za vyriešenú, s menom toho, kto ju vyriešil. „Znovu otevřít“ ju vráti.</li><li>Vyriešené sa dajú skryť. Pri novom kole (č. 12) sa archivujú.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Vyriešené sa nemažú: stopa, čo a kto rozhodol, zostáva. Rovnako to robí Word („Vyriešiť“).</li><li>Filter „Otvorené“ ukáže len to, čo ešte čaká.</li></ul></div>
@@ -410,6 +424,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;7</span><div>
         <h3 lang="cs">„Stáhnout projekt“ vs. „Načíst projekt“</h3>
         <blockquote class="nm-q" lang="cs">„Matoucí pojmenování — není jasné, co je co. Sjednotit/přejmenovat.“ <cite>— zápis KV-R16733, Jan Drda</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N07" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>„Načíst projekt“ je teraz „Otevřít projekt…“ (Ctrl+O).</li><li>„Stáhnout projekt“ je teraz „Stáhnout kopii projektu (.yaml)“.</li><li>Zákazník v simulácii vidí jediné tlačidlo „Odeslat připomínky (stáhnout soubor)“.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Názov hovorí, čo sa naozaj stane: otvoriť súbor alebo uložiť jeho kópiu.</li><li>Názvy zodpovedajú zvyklostiam z Office. Texty zostali v češtine, ako celý nástroj.</li></ul></div>
@@ -420,6 +435,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;8</span><div>
         <h3 lang="cs">Projektové operace přesunout doleva</h3>
         <blockquote class="nm-q" lang="cs">„Nový/Uložit/Otevřít — jako je zvykem ve Wordu.“ <cite>— zápis KV-R16733, Tomáš Kořený</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N08" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Všetko k projektu je v menu „Projekt“ úplne vľavo, s oddielmi Súbor, Uloženie a Pripomienkové konanie.</li><li>Vedľa menu je vždy vidieť, či sú zmeny uložené.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Je to vzor „Súbor“ z Office, ktorý zápis výslovne uvádza.</li><li>Lišta sa uvoľnila o šesť tlačidiel. Uložiť je o jeden klik ďalej, ale skratka Ctrl+S zostala.</li></ul></div>
@@ -430,6 +446,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;9</span><div>
         <h3 lang="cs">Orientace obrazovky</h3>
         <blockquote class="nm-q" lang="cs">„Přepínač je těžko k nalezení v UI, zlepšit viditelnost.“ <cite>— zápis KV-R16733, Tomáš Kořený</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N09" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Prepínač „Na výšku / Na šířku“ je priamo nad telefónom.</li><li>Pôvodné pole v lište zostalo a obe ovládania ukazujú to isté. Pri type 200 je prepínač zablokovaný, lebo ten je vždy na šírku.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Ovládanie je pri tom, čo mení. Nič sa nestratilo, kto bol zvyknutý na pôvodné pole, nájde ho.</li></ul></div>
@@ -440,6 +457,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;10</span><div>
         <h3 lang="cs">Nový/Založit projekt</h3>
         <blockquote class="nm-q" lang="cs">„Zjednodušit — ideálně jedno tlačítko s výběrem.“ <cite>— zápis KV-R16733, Vít Satke</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N10" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>„Nový projekt…“ otvorí jeden dialóg: názov a výber prázdny, zo šablóny, z Mermaid, z TA SQL logu, z HTML logu alebo otvoriť existujúci.</li><li>Varovanie o neuložených zmenách je priamo v dialógu, s odkazom na uloženie.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Presne „jedno tlačidlo s výberom“ zo zápisu.</li><li>Dialóg spúšťa existujúce importy a šablóny. Nepribudol nový kód na údržbu, len jedno spoločné miesto.</li></ul></div>
@@ -488,6 +506,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;11</span><div>
         <h3 lang="cs">Barevně odlišit nová okna od importovaných/původních</h3>
         <blockquote class="nm-q" lang="cs">„Analytik i zákazník hned vidí, co se změnilo oproti standardu nebo předchozí verzi procesu.“ <cite>— zápis KV-R16733, Petr Feichtinger, Marek Ondruch</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N11" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a> <a class="demo-btn alt" href="../index.html?ukazka=N11Z" target="_blank" rel="noopener">▶ Ako to vidí zákazník <small>(zákazník)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Nové okná sú zelené, zmenené oranžové. Vidno to v zozname obrazoviek, v diagrame, v simulácii u zákazníka aj v PDF.</li><li>Legenda ukazuje počty a verziu, s ktorou sa porovnáva.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Zmena sa určuje podľa obsahu okna, nie podľa toho, či ho niekto otvoril. Úprava, ktorá sa vráti späť, nesvieti.</li><li>Zákazník vidí to isté ako analytik, takže sa obaja bavia o tých istých oknách.</li></ul><p class="nm-cav"><b>Hranica:</b> „Oproti standardu“ je vyriešené len podľa pôvodu okna (naimportované / pridané), kým sa neprijme prvá verzia. Obsahové porovnanie so štandardnou šablónou to nie je.</p></div>
@@ -498,6 +517,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;12</span><div>
         <h3 lang="cs">Reset označení</h3>
         <blockquote class="nm-q" lang="cs">„Po přijetí verze začít nové kolo připomínek &quot;načisto&quot;. Aby v 15 oknech bylo jasné, kam co patří.“ <cite>— zápis KV-R16733, Pavel Špok</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N12" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>„Projekt → Přijmout verzi a začít nové kolo…“ uloží aktuálny stav ako odsúhlasenú verziu s označením.</li><li>Zvýraznenie sa vynuluje a vyriešené pripomienky sa voliteľne archivujú.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Nič sa nemaže: archív zostáva v projekte a krok sa dá vrátiť cez Undo.</li><li>Odsúhlasená verzia je uložená v projekte, takže analytik aj zákazník porovnávajú voči tomu istému.</li></ul></div>
@@ -561,6 +581,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;13</span><div>
         <h3 lang="cs">Definice vstupních hodnot</h3>
         <blockquote class="nm-q" lang="cs">„U textových polí zadat, jaké hodnoty jsou validní a kam se proces větví (správný EAN → dál, špatný → chybová hláška).“ <cite>— zápis KV-R16733, Pavel Špok, Vít Satke</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N13" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a> <a class="demo-btn alt" href="../index.html?ukazka=N13E" target="_blank" rel="noopener">▶ Ako sa to nastavuje <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Polia sa v simulácii dajú vyplniť, Enter funguje ako sken.</li><li>Šípka môže mať podmienku: pole, operátor, hodnota. Simulácia ide prvou splnenou šípkou, inak šípkou bez podmienky.</li><li>Rozhodovací uzol vyhodnotí hodnotu zadanú skôr a ukáže, ktorou vetvou ide.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Podmienka sa skladá výberom z ponuky, analytik nemusí písať výrazy ako v Axure.</li><li>Projekty bez podmienok sa správajú presne ako predtým.</li><li>Podmienky nejdú do XML ani SQL, takže výstup pre server je nezmenený (overené bajt po bajte).</li></ul><p class="nm-cav"><b>Hranica:</b> Na jednej šípke je jedna podmienka. Kombináciu „A a zároveň B“ treba poskladať cez rozhodovací uzol.</p></div>
@@ -571,6 +592,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;14</span><div>
         <h3 lang="cs">Chybové hlášky v simulaci</h3>
         <blockquote class="nm-q" lang="cs">„Dnes chybí. Analytik by měl definovat, co se zobrazí při chybném vstupu (např. &quot;Zadali jste špatný EAN&quot;).“ <cite>— zápis KV-R16733, Pavel Špok</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N14" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a> <a class="demo-btn alt" href="../index.html?ukazka=N14E" target="_blank" rel="noopener">▶ Ako sa to nastavuje <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>V paneli vlastností poľa sú pravidlá kontroly a text hlášky, napríklad „je platný EAN“ → „Zadali jste špatný EAN“.</li><li>Pri chybe sa na telefóne ukáže dialóg a okno sa nezmení. Tlačidlo Zpět nekontroluje.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Hláška vyzerá ako na zariadení, nie ako chyba nástroja. Zákazník vidí, čo uvidí skladník.</li><li>Kontrola EAN počíta kontrolnú číslicu podľa normy (EAN-8 a EAN-13).</li><li>Pravidlá a hlášky sú aj v PDF, takže slúžia ako zadanie pre programátora.</li></ul><p class="nm-cav"><b>Hranica:</b> Treba overiť, či vzhľad hlášky zodpovedá skutočnému klientovi (otázka č. 4).</p></div>
@@ -581,6 +603,7 @@ dialog .x{position:fixed;top:12px;right:16px;width:44px;height:44px;border-radiu
       <header class="nm-h"><span class="nm-no">č.&nbsp;15</span><div>
         <h3 lang="cs">Reakce seznamu na výběr řádku</h3>
         <blockquote class="nm-q" lang="cs">„Klik na různý řádek = jiná větev procesu. Dnes jakýkoli klik vede stejně dál.“ <cite>— zápis KV-R16733, Marek Ondruch, Petr Feichtinger</cite></blockquote></div></header>
+      <p class="nm-demo"><a class="demo-btn" href="../index.html?ukazka=N15" target="_blank" rel="noopener">▶ Otvoriť ukážku <small>(zákazník)</small></a> <a class="demo-btn alt" href="../index.html?ukazka=N15E" target="_blank" rel="noopener">▶ Ako sa to nastavuje <small>(analytik)</small></a></p>
       <div class="nm-cols">
         <div><p class="nm-k">Čo sa zmenilo</p><ul class="tight"><li>Podmienka šípky môže byť na vybraný riadok zoznamu: stĺpec, operátor, hodnota.</li><li>Klik na riadok si zapamätá jeho hodnoty a simulácia podľa nich zvolí cestu.</li></ul></div>
         <div><p class="nm-k nm-ok">Prečo je to správny smer</p><ul class="tight nm-why"><li>Využíva ukážkové riadky, ktoré analytik do zoznamu aj tak píše. Netreba zakladať dátový model ako v Justinmind.</li><li>Ostatné riadky idú výchozou cestou, takže netreba písať podmienku pre každý riadok.</li></ul></div>

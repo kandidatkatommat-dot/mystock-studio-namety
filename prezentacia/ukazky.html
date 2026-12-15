@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukážky námetov – mySTOCK Studio</title>
+<meta name="claude:search" content="Rozcestník živých ukážok upraveného mySTOCK Studia. Ku každému námetu č. 1–15 otvorí aplikáciu s umelými komentármi a stavom a s návodom, čo predviesť.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12151c);--ink:light-dark(#151922,#e8ebf1);--mut:light-dark(#5a6170,#a3aab8);
+  --line:light-dark(#e3e5ea,#2a303c);--soft:light-dark(#f4f5f7,#1a1f29);--or:#f38f24;--ord:light-dark(#b95f00,#ffb066)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Arial,sans-serif}
+header.top{background:#1f2533;color:#eef1f6;padding:36px max(5vw,16px) 30px}
+header.top a{color:var(--or)}
+h1{font:700 clamp(30px,4vw,44px)/1.1 "Inter Tight",Inter,sans-serif;margin:6px 0 10px}
+h2{font:700 24px/1.2 "Inter Tight",Inter,sans-serif;margin:34px 0 12px}
+.wrap{max-width:1180px;margin:0 auto}
+main{padding:10px max(5vw,16px) 50px}
+p{max-width:75ch}
+.lead{color:#c8cfdb;font-size:18px;margin:0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:14px;color:#aab3c4}
+.role{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px}
+.role.z{background:#fde7cf;color:#8a4500}.role.a{background:#dbe6fb;color:#1f3f8a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.card:hover{border-color:var(--or)}
+.card h3{margin:0;font-size:16.5px;line-height:1.3}
+.card .no{color:var(--ord);font:700 15px "Inter Tight",sans-serif;margin-right:6px}
+.card p{margin:0;font-size:14.5px;color:var(--mut)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--or);color:#1b1206;font-weight:600;font-size:14px;text-decoration:none;padding:6px 12px;border-radius:7px}
+.btn.alt{background:transparent;color:var(--ord);box-shadow:inset 0 0 0 2px var(--or)}
+.btn:hover{filter:brightness(1.08)}
+.tip{background:var(--soft);border-radius:10px;padding:14px 18px;margin-top:30px;font-size:15px}
+.tip ul{margin:6px 0 0;padding-left:1.2em}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="index.html">← Späť na prezentáciu</a>
+  <h1>Živé ukážky ku každému námetu</h1>
+  <p class="lead">Každá ukážka otvorí upravené mySTOCK Studio s vymysleným projektom „Vratky“, pripravenými komentármi a stavom presne pre daný námet. Vľavo dole je panel s krokmi, čo predviesť.</p>
+  <div class="legend"><span><span class="role z">zákazník</span> exportovaná simulácia, ako ju dostane zákazník</span><span><span class="role a">analytik</span> editor mySTOCK Studia</span></div>
+</div></header>
+<main><div class="wrap" id="obsah"></div>
+<div class="wrap"><div class="tip"><b>Pri predvádzaní:</b>
+<ul>
+  <li>Ukážka nič neukladá. Odkaz <i>Znova</i> v paneli ju vráti do pôvodného stavu.</li>
+  <li>Šípkami <i>← / →</i> v paneli prejdeš na predošlú alebo ďalšiu ukážku. Tlačidlom <i>–</i> panel zbalíš.</li>
+  <li><i>Ukázať kde</i> orámuje miesto, o ktorom námet hovorí.</li>
+  <li>Mená, doklady aj zákazníci sú vymyslené.</li>
+</ul></div></div>
+</main>
+<script>
+const APP_URL = '../index.html?ukazka=';
+const G = [
+  ['A · Komentáre v simulácii', [
+    ['1','Identifikácia autora komentára','Zákazník sa podpíše menom, pri každom zázname je meno a rola.',[['N01','z']]],
+    ['2','Oddelenie komentárov analytika a zákazníka','Poznámka analytika je len na čítanie, diskusia s farbami rolí a filtrami.',[['N02','z']]],
+    ['3','Dátum a čas pri komentári','Diskusia zoradená podľa času, odpovede pod pôvodným komentárom.',[['N03','z']]],
+    ['4','Panel komentárov vpravo','Diskusia v pravom stĺpci, šírka sa dá ťahať.',[['N04','z']]],
+    ['5','Vlákna a počty pripomienok','Odznaky s počtom otvorených pripomienok v diagrame aj v zozname okien.',[['N05','a']]],
+    ['6','Stav „vyriešené“','Vyriešené vlákno s menom a časom, skrytie a znovuotvorenie.',[['N06','z'],['N06B','a','Návrat pripomienok k analytikovi']]],
+  ]],
+  ['B · Prehľadnosť a názvy', [
+    ['7','„Stáhnout projekt“ vs. „Načíst projekt“','Jednoznačné názvy v menu Projekt.',[['N07','a']]],
+    ['8','Práca s projektom vľavo ako vo Worde','Menu Projekt vľavo a stav uloženia vedľa neho.',[['N08','a']]],
+    ['9','Orientácia obrazovky','Prepínač Na výšku / Na šírku priamo nad telefónom.',[['N09','a']]],
+    ['10','Nový projekt s výberom','Jeden dialóg: názov a výber, ako projekt založiť.',[['N10','a']]],
+  ]],
+  ['C · Zvýraznenie zmien', [
+    ['11','Farebne nové a zmenené okná','Po prijatí verzie 1: jedno okno zmenené, jedno nové.',[['N11','a'],['N11Z','z','Ako to vidí zákazník']]],
+    ['12','Prijať verziu a začať nové kolo','Dialóg so súhrnom, označením verzie a archívom vyriešených.',[['N12','a']]],
+  ]],
+  ['D · Simulácia', [
+    ['13','Vetvenie podľa zadanej hodnoty','Stav OK ide na lokáciu, POŠK na reklamáciu.',[['N13','z'],['N13E','a','Ako sa to nastavuje']]],
+    ['14','Chybové hlášky v simulácii','Zlý EAN alebo lokácia ukáže hlášku na telefóne.',[['N14','z'],['N14E','a','Ako sa to nastavuje']]],
+    ['15','Výber riadku zoznamu vedie inou vetvou','Riadok „Poškozeno“ ide rovno na reklamáciu.',[['N15','z'],['N15E','a','Ako sa to nastavuje']]],
+  ]],
+];
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('obsah').innerHTML = G.map(([g, items]) =>
+  `<h2>${g}</h2><div class="grid">` + items.map(([no, t, d, links]) =>
+    `<div class="card"><h3><span class="no">č.&nbsp;${no}</span>${esc(t)}</h3><p>${esc(d)}</p><div class="links">` +
+    links.map(([id, r, label], i) => `<a class="btn${i ? ' alt' : ''}" href="${APP_URL}${id}">▶ ${esc(label || 'Otvoriť ukážku')} <span class="role ${r}">${r === 'z' ? 'zákazník' : 'analytik'}</span></a>`).join('') +
+    `</div></div>`).join('') + `</div>`).join('');
+</script>
+</body>
+</html>

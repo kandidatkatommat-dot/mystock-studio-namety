@@ -1,0 +1,12 @@
+# GitLab Pages: statická aplikácia mySTOCK Studio (upravená kópia) + prezentácia v /prezentacia/
+pages:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - mkdir -p public
+    - cp -r index.html js images prezentacia public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

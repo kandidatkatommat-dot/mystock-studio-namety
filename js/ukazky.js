@@ -153,7 +153,7 @@
       ciel: '#project-group' },
     { id: 'N08', nazov: 'č. 8 · Práca s projektom vľavo ako vo Worde', pohlad: 'analytik', rezim: 'editor', okno: S.SEZNAM,
       seed: seedDiskusia, spinavy: true, po: otvorMenuProjekt,
-      kroky: ['Všetko k súboru je v menu <b>Projekt</b> úplne vľavo: Soubor, Uložení, Připomínkové řízení.',
+      kroky: ['Všetko k súboru je v menu <b>Projekt</b> úplne vľavo: hore Nový / Otevřít / Nedávné, pod tým oddiely <i>Uložení</i> a <i>Připomínkové řízení</i>.',
               'Vedľa menu je názov súboru a stav <b>neuložené změny</b>.',
               'Skratky zostali: Ctrl+S uloží, Ctrl+O otvorí.'],
       ciel: '#project-group' },
@@ -171,7 +171,7 @@
               'Dialóg zavri krížikom – ukážka zostane.'],
       ciel: '#new-project-modal .modal' },
     { id: 'N11', nazov: 'č. 11 · Farebne nové a zmenené okná', pohlad: 'analytik', rezim: 'diagram',
-      seed: seedZmeny,
+      seed: seedZmeny, po: () => setTimeout(diagramFit, 120),
       kroky: ['Po prijatí <b>Verze 1</b> analytik zmenil okno <i>Zadání množství</i> a pridal <i>Důvod reklamace</i>.',
               'Zelený rámik = <b>nové</b>, oranžový = <b>zmenené</b>. Legenda ukazuje počty a verziu.',
               'Prepínač <b>Zvýraznit změny</b> farby vypne.',
@@ -184,7 +184,7 @@
               'Legenda hore ukazuje, oproti ktorej verzii sa porovnáva.'],
       ciel: '#sim-screen-list' },
     { id: 'N12', nazov: 'č. 12 · Prijať verziu a začať nové kolo', pohlad: 'analytik', rezim: 'diagram',
-      seed: seedZmeny, po: () => setTimeout(openAcceptVersionModal, 120),
+      seed: seedZmeny, po: () => setTimeout(() => { diagramFit(); openAcceptVersionModal(); }, 120),
       kroky: ['Dialóg ukazuje súhrn: koľko okien je nových, zmenených, koľko pripomienok je otvorených a vyriešených.',
               'Zadaj označenie (<i>Verze 2</i>) a nechaj zaškrtnutý archív vyriešených.',
               'Po potvrdení zvýraznenie zmizne – nové kolo začína načisto.',
@@ -220,7 +220,7 @@
         }, 150);
       }, 150),
       kroky: ['Vybrané je pole EAN. Vpravo v paneli vlastností je sekcia <b>Simulace – validace vstupu</b>.',
-              'Pravidlá: <i>je vyplněno</i> a <i>je platný EAN (8/13)</i>, každé s vlastnou hláškou.',
+              'Pravidlá: <i>není prázdné</i> a <i>je platný EAN (8/13)</i>, každé s vlastnou hláškou.',
               'Hlášky sa dostanú aj do PDF ako zadanie pre vývoj.'],
       ciel: '#ukz-validace' },
     { id: 'N15', nazov: 'č. 15 · Výber riadku zoznamu vedie inou vetvou', pohlad: 'zakaznik', okno: S.SEZNAM,
@@ -294,45 +294,72 @@
   function zvyrazni() {
     document.querySelectorAll('.ukz-ciel').forEach(e => e.classList.remove('ukz-ciel'));
     const el = u.ciel && document.querySelector(u.ciel);
-    if (el) el.classList.add('ukz-ciel');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const naOkraji = r.left < 8 || r.top < 8 || r.right > innerWidth - 8 || r.bottom > innerHeight - 8;
+    el.style.outlineOffset = naOkraji ? '-3px' : '3px';   // pri okraji okna dovnútra, inak by sa orezal
+    el.classList.add('ukz-ciel');
+  }
+
+  // Krátke označenie do navigácie panela: „č. 5", „č. 13 · nastavenie"…
+  function kratko(x) {
+    const no = x.nazov.split(' · ')[0];
+    if (/E$/.test(x.id)) return no + ' · nastavenie';
+    if (/Z$/.test(x.id)) return no + ' · zákazník';
+    if (x.id === 'N06B') return 'návrat pripomienok';
+    return no;
   }
 
   function panel() {
     const i = U.indexOf(u);
     const prev = U[i - 1], next = U[i + 1];
+    const [no, ...rest] = u.nazov.split(' · ');
     const css = document.createElement('style');
+    // Vzhľad podľa lišty aplikácie: tmavé pozadie #2d3748/#1a202c, oranžová #F38F24, systémové písmo
     css.textContent = `
-      #ukz { position: fixed; left: 14px; bottom: 14px; z-index: 2147483000; width: 360px; max-width: calc(100vw - 28px);
-        background: #fff; color: #1a202c; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.45); border-top: 5px solid #F38F24;
-        font: 13.5px/1.45 Inter, "Segoe UI", Arial, sans-serif; }
-      #ukz header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
-      #ukz header b { flex: 1; font-size: 14.5px; }
-      #ukz .tag { font-size: 11px; font-weight: 700; color: #b95f00; text-transform: uppercase; letter-spacing: .04em; padding: 0 12px; }
-      #ukz button { border: 0; background: #edf0f4; color: #1a202c; border-radius: 6px; padding: 4px 9px; cursor: pointer; font: inherit; }
-      #ukz button:hover { background: #dfe3ea; }
-      #ukz ol { margin: 4px 0 8px; padding: 0 14px 0 32px; }
+      #ukz { position: fixed; left: 12px; bottom: 12px; z-index: 2147483000; width: 320px; max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 90px); display: flex; flex-direction: column;
+        background: #2d3748; color: #e2e8f0; border: 1px solid #4a5568; border-left: 4px solid #F38F24; border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.55); font: 13px/1.45 system-ui, sans-serif; }
+      #ukz .hd { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px 6px 12px; }
+      #ukz .hd div { flex: 1; }
+      #ukz .tag { display: block; font-size: 10.5px; font-weight: 700; color: #F38F24; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+      #ukz .hd b { display: block; font-size: 14px; color: #fff; line-height: 1.3; }
+      #ukz .hd b span { color: #F38F24; }
+      #ukz button { flex: none; border: 1px solid #4a5568; background: #1a202c; color: #cbd5e0; border-radius: 4px; width: 26px; height: 24px; cursor: pointer; font: 600 14px/1 system-ui, sans-serif; }
+      #ukz button:hover { color: #fff; border-color: #F38F24; }
+      #ukz ol { margin: 0; padding: 2px 14px 8px 30px; overflow-y: auto; }
       #ukz li { margin: 4px 0; }
-      #ukz code { background: #f1f3f6; padding: 0 4px; border-radius: 3px; font-size: 12.5px; }
-      #ukz a { color: #b95f00; }
-      #ukz nav { display: flex; gap: 6px; justify-content: space-between; padding: 8px 12px 10px; border-top: 1px solid #e5e7eb; font-size: 12.5px; }
-      #ukz nav a { text-decoration: none; }
+      #ukz li::marker { color: #F38F24; font-weight: 700; }
+      #ukz li b { color: #fff; }
+      #ukz code { background: #1a202c; color: #fbd38d; padding: 0 4px; border-radius: 3px; font-size: 12px; }
+      #ukz a { color: #fbb162; }
+      #ukz nav { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: space-between; align-items: center; padding: 7px 12px 8px; border-top: 1px solid #4a5568; font-size: 12px; background: #262f40; border-radius: 0 0 8px 0; }
+      #ukz nav a { text-decoration: none; white-space: nowrap; }
+      #ukz nav a:hover { text-decoration: underline; }
+      #ukz nav .mid { color: #718096; order: 3; width: 100%; text-align: center; padding-top: 4px; border-top: 1px dashed #4a5568; }
       #ukz.zbalene ol, #ukz.zbalene nav, #ukz.zbalene .tag { display: none; }
-      .ukz-ciel { outline: 3px solid #F38F24 !important; outline-offset: 3px; animation: ukzPuls 1.6s ease-out 3; }
-      @keyframes ukzPuls { 0% { box-shadow: 0 0 0 0 rgba(243,143,36,.7); } 100% { box-shadow: 0 0 0 18px rgba(243,143,36,0); } }`;
+      .ukz-ciel { outline: 3px solid #F38F24 !important; animation: ukzPuls 1.4s ease-out 3; }
+      @keyframes ukzPuls { 0% { outline-color: rgba(243,143,36,1); } 50% { outline-color: rgba(243,143,36,.25); } 100% { outline-color: rgba(243,143,36,1); } }`;
     document.head.appendChild(css);
     const d = document.createElement('div');
     d.id = 'ukz';
+    d.setAttribute('role', 'complementary');
+    d.setAttribute('aria-label', 'Návod k ukážke');
     d.innerHTML = `
-      <div class="tag" style="padding-top:8px">Ukážka · ${u.pohlad === 'zakaznik' ? 'pohľad zákazníka (exportovaná simulácia)' : 'pohľad analytika (editor)'}</div>
-      <header><b>${u.nazov}</b><button type="button" id="ukz-zbal" title="Zbaliť / rozbaliť">–</button></header>
+      <div class="hd"><div>
+        <span class="tag">Ukážka · ${u.pohlad === 'zakaznik' ? 'pohľad zákazníka' : 'pohľad analytika'}</span>
+        <b><span>${no}</span> · ${rest.join(' · ')}</b></div>
+        <button type="button" id="ukz-zbal" title="Zbaliť / rozbaliť návod" aria-expanded="true">–</button></div>
       <ol>${u.kroky.map(k => '<li>' + k + '</li>').join('')}</ol>
       <nav>
-        <span>${prev ? `<a href="?ukazka=${prev.id}">← ${prev.id}</a>` : ''}</span>
-        <span><a href="${LIST}">Všetky ukážky</a> · <a href="?ukazka=${u.id}">Znova</a> · <a href="#" id="ukz-ukaz">Ukázať kde</a></span>
-        <span>${next ? `<a href="?ukazka=${next.id}">${next.id} →</a>` : ''}</span>
+        <span>${prev ? `<a href="?ukazka=${prev.id}" title="${prev.nazov}">← ${kratko(prev)}</a>` : ''}</span>
+        <span class="mid"><a href="${LIST}">Zoznam</a> · <a href="?ukazka=${u.id}">Znova</a> · <a href="#" id="ukz-ukaz">Ukázať kde</a></span>
+        <span>${next ? `<a href="?ukazka=${next.id}" title="${next.nazov}">${kratko(next)} →</a>` : ''}</span>
       </nav>`;
     document.body.appendChild(d);
-    d.querySelector('#ukz-zbal').onclick = () => { d.classList.toggle('zbalene'); d.querySelector('#ukz-zbal').textContent = d.classList.contains('zbalene') ? '+' : '–'; };
+    const zb = d.querySelector('#ukz-zbal');
+    zb.onclick = () => { const z = d.classList.toggle('zbalene'); zb.textContent = z ? '+' : '–'; zb.setAttribute('aria-expanded', String(!z)); };
     d.querySelector('#ukz-ukaz').onclick = e => { e.preventDefault(); zvyrazni(); };
   }
   if (document.body) panel(); else document.addEventListener('DOMContentLoaded', panel);

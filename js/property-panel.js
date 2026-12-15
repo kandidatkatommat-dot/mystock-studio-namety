@@ -829,7 +829,7 @@ function buildSimValidationEditor(item) {
     <div class="simval-row">
       <div style="display:flex;gap:4px;align-items:center;">
         <span style="font-size:10px;color:#718096;white-space:nowrap;">Platné, když hodnota</span>
-        <select data-sval="${i}" data-sfield="op" style="flex:1;font-size:10px;">${opOpts(r.op)}</select>
+        <select data-sval="${i}" data-sfield="op" style="flex:1 1 0;min-width:0;width:0;font-size:10px;">${opOpts(r.op)}</select>
         <span style="cursor:pointer;color:#fc8181;" title="Odebrat" onclick="removeSimValidation('${escHtml(item.code)}',${i})">&#10005;</span>
       </div>
       <input data-sval="${i}" data-sfield="value" value="${escHtml(r.value ?? '')}" placeholder="hodnota / regulární výraz" style="${needs ? '' : 'display:none;'}"/>

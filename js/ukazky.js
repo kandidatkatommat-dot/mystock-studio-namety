@@ -107,6 +107,17 @@
               'Napíš meno, napr. <i>Jana Nováková</i>, a pridaj pripomienku.',
               'Pri pripomienke je meno, rola <b>Zákazník</b> a čas. Meno si prehliadač zapamätá.'],
       ciel: '#sim-comment-panel' },
+    { id: 'N01A', nazov: 'č. 1 · Komentár analytika', pohlad: 'analytik', rezim: 'editor', okno: S.MNOZSTVI,
+      seed: seedDiskusia, po: () => setTimeout(() => {
+        const f = document.querySelector('[data-review-section] .rv-new');
+        if (f) { f.id = 'ukz-rv-new'; f.scrollIntoView({ block: 'center' }); }
+      }, 250),
+      kroky: ['Editor analytika, okno <i>Zadání množství</i>. Vpravo je <b>Diskuse k oknu</b> s otázkou zákazníka Petra Dvořáka.',
+              'Dole je <b>Nový komentář jako analytik</b>, meno <i>Tomáš Mucha</i> je predvyplnené.',
+              'Napíš otázku, napr. <i>Má se množství předvyplnit z dokladu?</i>, a klikni <b>Přidat komentář</b> – pribudne s modrým štítkom <b>ANALYTIK</b> a časom.',
+              'Pri otázke zákazníka klikni <b>Odpovědět</b> a odpíš mu – odpoveď sa zaradí pod jeho komentár.',
+              'Ďalší krok: <b>Export → Export simulace…</b> vyrobí súbor pre zákazníka. Ako to uvidí on: <a href="?ukazka=N02">ukážka č. 2</a>.'],
+      ciel: '#ukz-rv-new' },
     { id: 'N02', nazov: 'č. 2 · Oddelenie komentárov analytika a zákazníka', pohlad: 'zakaznik', okno: S.EAN,
       seed: seedDiskusia,
       kroky: ['Hore je <b>Poznámka analytika k oknu</b> – zákazník ju len číta, nemôže ju prepísať.',
